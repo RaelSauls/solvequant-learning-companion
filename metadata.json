@@ -1,0 +1,6 @@
+{
+  "name": "SolveQuant Learning Companion",
+  "description": "An interactive mathematics teaching and learning platform that helps teachers demonstrate concepts, parents support learning at home, and students explore and practise mathematics independently.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

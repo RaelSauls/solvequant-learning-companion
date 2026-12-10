@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+  }
+}
+
+/* JSXGraph Board Styling */
+.jxgbox {
+  position: relative;
+  overflow: hidden;
+  background-color: #0b1629;
+  margin: 0;
+  touch-action: none;
+  -ms-touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.jxgbox svg {
+  display: block;
+}
+
+.jxgbox svg text {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.JXGtext {
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.jxg-vertex-label {
+  background: rgba(12, 25, 46, 0.92);
+  padding: 2px 6px;
+  border-radius: 5px;
+  box-shadow: 0 2px 6px rgba(4, 10, 22, 0.45);
+  pointer-events: none;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.jxg-label-original {
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.jxg-label-transformed {
+  border: 1px solid rgba(251, 146, 60, 0.48);
+}
+
+.jxg-label-selected {
+  border: 1.5px solid rgba(192, 132, 252, 0.85);
+  background: rgba(59, 26, 102, 0.92);
+}
