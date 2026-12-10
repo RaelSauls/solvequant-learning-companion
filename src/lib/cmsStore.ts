@@ -60,194 +60,6 @@ function slugify(input: string): string {
   return base || `item-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function createInitialSeed(): CmsStoreData {
-  const ts = nowIso();
-
-  const subjects: SubjectItem[] = [
-    {
-      id: 'pure-mathematics',
-      slug: 'pure-mathematics',
-      name: 'Mathematics',
-      shortName: 'Mathematics',
-      label: 'Mathematics (Pure Mathematics)',
-      description: 'CAPS Pure Mathematics stream for Grades 10 to 12.',
-      isActive: true,
-      displayOrder: 1,
-      createdAt: ts,
-      updatedAt: ts,
-    },
-    {
-      id: 'mathematical-literacy',
-      slug: 'mathematical-literacy',
-      name: 'Mathematical Literacy',
-      shortName: 'Mathematical Literacy',
-      label: 'Mathematical Literacy',
-      description: 'CAPS Mathematical Literacy stream for Grades 10 to 12.',
-      isActive: true,
-      displayOrder: 2,
-      createdAt: ts,
-      updatedAt: ts,
-    },
-  ];
-
-  const grades: GradeItem[] = [];
-  for (const subjectId of ['pure-mathematics', 'mathematical-literacy']) {
-    [10, 11, 12].forEach((gradeNumber, idx) => {
-      grades.push({
-        id: `${subjectId}-grade-${gradeNumber}`,
-        subjectId,
-        gradeNumber,
-        name: `Grade ${gradeNumber}`,
-        description: `CAPS Grade ${gradeNumber}`,
-        isActive: true,
-        displayOrder: idx + 1,
-        createdAt: ts,
-        updatedAt: ts,
-      });
-    });
-  }
-
-  const pureCategories = [
-    { slug: 'number-systems', name: 'Number Systems', shortLabel: 'Number Systems' },
-    { slug: 'algebra', name: 'Algebra', shortLabel: 'Algebra' },
-    { slug: 'geometry', name: 'Geometry', shortLabel: 'Geometry' },
-    { slug: 'measurement', name: 'Measurement', shortLabel: 'Measurement' },
-    { slug: 'data-handling', name: 'Data Handling', shortLabel: 'Data Handling' },
-    { slug: 'probability', name: 'Probability', shortLabel: 'Probability' },
-    {
-      slug: 'functions-and-graphs',
-      name: 'Functions and Graphs',
-      shortLabel: 'Functions & Graphs',
-    },
-  ];
-
-  const litCategories = [
-    { slug: 'finance', name: 'Finance', shortLabel: 'Finance' },
-    { slug: 'measurement', name: 'Measurement', shortLabel: 'Measurement' },
-    {
-      slug: 'maps-and-plans',
-      name: 'Maps, Plans and Other Representations',
-      shortLabel: 'Maps & Plans',
-    },
-    { slug: 'data-handling', name: 'Data Handling', shortLabel: 'Data Handling' },
-    { slug: 'probability', name: 'Probability', shortLabel: 'Probability' },
-  ];
-
-  const categories: CategoryItem[] = [
-    ...pureCategories.map((cat, idx) => ({
-      id: `pure-mathematics-${cat.slug}`,
-      slug: cat.slug,
-      subjectId: 'pure-mathematics',
-      name: cat.name,
-      shortLabel: cat.shortLabel,
-      description: '',
-      assignedGrades: [10, 11, 12],
-      isActive: true,
-      displayOrder: idx + 1,
-      createdAt: ts,
-      updatedAt: ts,
-    })),
-    ...litCategories.map((cat, idx) => ({
-      id: `mathematical-literacy-${cat.slug}`,
-      slug: cat.slug,
-      subjectId: 'mathematical-literacy',
-      name: cat.name,
-      shortLabel: cat.shortLabel,
-      description: '',
-      assignedGrades: [10, 11, 12],
-      isActive: true,
-      displayOrder: idx + 1,
-      createdAt: ts,
-      updatedAt: ts,
-    })),
-  ];
-
-  const topics: TopicItem[] = [
-    {
-      id: 'topic-transformations-of-shapes',
-      slug: 'transformations-of-shapes',
-      title: 'Transformations of Shapes',
-      shortDescription:
-        'In this topic, you will reflect and rotate shapes, predict where each vertex will land, and check your predictions on the interactive plane. You will discover the rules that describe each transformation, such as (x, y) → (−x, y) for a reflection in the y-axis, and use them to explain your answers.',
-      introduction: '',
-      subjectId: 'pure-mathematics',
-      categoryId: 'pure-mathematics-geometry',
-      grades: [9],
-      status: 'published',
-      visualisationKey: 'transformations-of-shapes',
-      visualisationTitle: 'Transformations of Shapes — Interactive Cartesian Plane',
-      visualisationCaption: '',
-      visualisationImages: [],
-      displayOrder: 1,
-      createdAt: ts,
-      updatedAt: ts,
-    },
-    {
-      id: 'topic-functions-and-graphs',
-      slug: 'functions-and-graphs',
-      title: 'Functions and Graphs',
-      shortDescription:
-        'Explore linear, quadratic, hyperbola, exponential, and trigonometric functions interactively by linking equations, tables of values, and graphs on the Cartesian plane.',
-      introduction: '',
-      subjectId: 'pure-mathematics',
-      categoryId: 'pure-mathematics-functions-and-graphs',
-      grades: [10],
-      status: 'published',
-      visualisationKey: 'functions-and-graphs',
-      visualisationTitle: 'Functions and Graphs Explorer',
-      visualisationCaption: '',
-      visualisationImages: [],
-      displayOrder: 2,
-      createdAt: ts,
-      updatedAt: ts,
-    },
-  ];
-
-  const sections: SectionItem[] = [
-    {
-      id: 'sec-transformations-of-shapes-1',
-      topicId: 'topic-transformations-of-shapes',
-      title: 'Transformations of Shapes',
-      purpose: '',
-      visualisationKey: 'transformations-of-shapes',
-      visualisationTitle: 'Transformations of Shapes — Interactive Cartesian Plane',
-      visualisationCaption: '',
-      visualisationImages: [],
-      displayOrder: 1,
-      createdAt: ts,
-      updatedAt: ts,
-    },
-    {
-      id: 'sec-functions-and-graphs-1',
-      topicId: 'topic-functions-and-graphs',
-      title: 'Functions and Graphs Explorer',
-      purpose: '',
-      visualisationKey: 'functions-and-graphs',
-      visualisationTitle: 'Functions and Graphs Explorer',
-      visualisationCaption: '',
-      visualisationImages: [],
-      displayOrder: 1,
-      createdAt: ts,
-      updatedAt: ts,
-    },
-  ];
-
-  return {
-    migrationVersion: 3,
-    subjects,
-    grades,
-    categories,
-    topics,
-    sections,
-    workedExamples: [],
-    exercises: [],
-    challengeQuestions: [],
-    mediaAssets: [],
-  };
-}
-
-let memoryFallback: CmsStoreData | null = null;
-
 function isValidTaxonomyLevel(val: unknown): val is TaxonomyLevel {
   return val === 1 || val === 2 || val === 3 || val === 4;
 }
@@ -526,43 +338,29 @@ function migrateStore(parsed: Partial<CmsStoreData>): {
   };
 }
 
+// In-memory working copy. api.ts fills it from Supabase before each operation
+// and saves the differences afterwards.
+let current: CmsStoreData | null = null;
+
+export type { CmsStoreData };
+
+export function setStoreData(data: CmsStoreData): void {
+  current = data;
+}
+
+export function getStoreData(): CmsStoreData {
+  return readStore();
+}
+
 function readStore(): CmsStoreData {
-  if (typeof window === 'undefined') {
-    if (!memoryFallback) memoryFallback = createInitialSeed();
-    const { data, changed } = migrateStore(memoryFallback);
-    if (changed) memoryFallback = data;
-    return data;
-  }
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const seed = createInitialSeed();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-      return seed;
-    }
-    const parsed = JSON.parse(raw) as Partial<CmsStoreData>;
-    const { data, changed } = migrateStore(parsed);
-    if (changed) {
-      writeStore(data);
-    }
-    return data;
-  } catch {
-    if (!memoryFallback) memoryFallback = createInitialSeed();
-    return memoryFallback;
-  }
+  if (!current) throw new Error('Content has not been loaded.');
+  const { data, changed } = migrateStore(current);
+  if (changed) current = data;
+  return data;
 }
 
 function writeStore(data: CmsStoreData): void {
-  memoryFallback = data;
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      throw new Error(
-        'Local browser storage quota exceeded. Remove large unused images and try again.'
-      );
-    }
-  }
+  current = data;
 }
 
 function ensureUniqueTopicSlug(
@@ -2001,7 +1799,7 @@ export const cmsStore = {
     const store = readStore();
     if (payload.sizeBytes > 2 * 1024 * 1024) {
       throw new Error(
-        'Keep temporary local images under 2 MB to stay within browser storage limits.'
+        'Keep images under 2 MB.'
       );
     }
     const created: MediaAssetItem = {

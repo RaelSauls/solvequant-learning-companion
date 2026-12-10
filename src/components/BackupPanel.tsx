@@ -109,7 +109,7 @@ export default function BackupPanel({ onRestored }: BackupPanelProps) {
           Backup &amp; Restore
         </h2>
         <p className="text-sm text-slate-400">
-          Content is saved only in this browser. Download a backup after each
+          Content is saved online. Download a backup after each
           editing session. Restoring replaces all current content.
         </p>
       </div>

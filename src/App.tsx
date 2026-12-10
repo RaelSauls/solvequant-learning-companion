@@ -1,3 +1,4 @@
+import AdminGate from './components/AdminGate';
 import Navbar from './components/Navbar';
 import { CurriculumProvider } from './context/CurriculumContext';
 import CategoryPage from './pages/CategoryPage';
@@ -14,7 +15,11 @@ function AppShell() {
   const { route, navigate } = useAppRoute();
 
   if (route.page === 'admin') {
-    return <AdminDashboardPage section={route.section} onNavigate={navigate} />;
+    return (
+      <AdminGate onNavigate={navigate}>
+        <AdminDashboardPage section={route.section} onNavigate={navigate} />
+      </AdminGate>
+    );
   }
 
   const renderLearnerPage = () => {

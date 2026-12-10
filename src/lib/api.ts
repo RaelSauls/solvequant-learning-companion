@@ -1,4 +1,5 @@
 import { cmsStore } from './cmsStore';
+import { read, write } from './remoteStore';
 import type {
   AdminOverviewResponse,
   CategoryItem,
@@ -21,20 +22,19 @@ import type {
   WorkedExampleItem,
 } from '../types/cms';
 
-// Async repository facade backed by temporary local storage;
-// structured so a persistent database adapter can replace cmsStore later.
+// Repository facade: cmsStore holds the CMS rules, remoteStore loads and saves.
 export const api = {
   // Public Learner Queries
   async getPublicCurriculum(): Promise<CurriculumSnapshot> {
-    return cmsStore.getPublicCurriculum();
+    return read(() => cmsStore.getPublicCurriculum());
   },
   async getPublicTopic(slug: string): Promise<TopicContentBundle> {
-    return cmsStore.getPublicTopic(slug);
+    return read(() => cmsStore.getPublicTopic(slug));
   },
 
   // Admin Overview
   async getAdminOverview(): Promise<AdminOverviewResponse> {
-    return cmsStore.getAdminOverview();
+    return read(() => cmsStore.getAdminOverview());
   },
 
   // Subjects
@@ -45,19 +45,19 @@ export const api = {
     description?: string;
     isActive?: boolean;
   }): Promise<SubjectItem> {
-    return cmsStore.createSubject(payload);
+    return write(() => cmsStore.createSubject(payload));
   },
   async updateSubject(
     id: string,
     payload: Partial<Omit<SubjectItem, 'id' | 'slug' | 'createdAt' | 'updatedAt'>>
   ): Promise<SubjectItem> {
-    return cmsStore.updateSubject(id, payload);
+    return write(() => cmsStore.updateSubject(id, payload));
   },
   async deleteSubject(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteSubject(id);
+    return write(() => cmsStore.deleteSubject(id));
   },
   async reorderSubjects(orderedIds: string[]): Promise<{ ok: boolean }> {
-    return cmsStore.reorderSubjects(orderedIds);
+    return write(() => cmsStore.reorderSubjects(orderedIds));
   },
 
   // Grades
@@ -68,19 +68,19 @@ export const api = {
     description?: string;
     isActive?: boolean;
   }): Promise<GradeItem> {
-    return cmsStore.createGrade(payload);
+    return write(() => cmsStore.createGrade(payload));
   },
   async updateGrade(
     id: string,
     payload: Partial<Omit<GradeItem, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<GradeItem> {
-    return cmsStore.updateGrade(id, payload);
+    return write(() => cmsStore.updateGrade(id, payload));
   },
   async deleteGrade(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteGrade(id);
+    return write(() => cmsStore.deleteGrade(id));
   },
   async reorderGrades(orderedIds: string[]): Promise<{ ok: boolean }> {
-    return cmsStore.reorderGrades(orderedIds);
+    return write(() => cmsStore.reorderGrades(orderedIds));
   },
 
   // Categories
@@ -93,19 +93,19 @@ export const api = {
     assignedGrades?: number[];
     isActive?: boolean;
   }): Promise<CategoryItem> {
-    return cmsStore.createCategory(payload);
+    return write(() => cmsStore.createCategory(payload));
   },
   async updateCategory(
     id: string,
     payload: Partial<Omit<CategoryItem, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<CategoryItem> {
-    return cmsStore.updateCategory(id, payload);
+    return write(() => cmsStore.updateCategory(id, payload));
   },
   async deleteCategory(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteCategory(id);
+    return write(() => cmsStore.deleteCategory(id));
   },
   async reorderCategories(orderedIds: string[]): Promise<{ ok: boolean }> {
-    return cmsStore.reorderCategories(orderedIds);
+    return write(() => cmsStore.reorderCategories(orderedIds));
   },
 
   // Topics
@@ -123,25 +123,25 @@ export const api = {
     visualisationCaption?: string;
     visualisationImages?: VisualisationImage[];
   }): Promise<TopicItem> {
-    return cmsStore.createTopic(payload);
+    return write(() => cmsStore.createTopic(payload));
   },
   async updateTopic(
     id: string,
     payload: Partial<Omit<TopicItem, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<TopicItem> {
-    return cmsStore.updateTopic(id, payload);
+    return write(() => cmsStore.updateTopic(id, payload));
   },
   async duplicateTopic(id: string): Promise<TopicItem> {
-    return cmsStore.duplicateTopic(id);
+    return write(() => cmsStore.duplicateTopic(id));
   },
   async deleteTopic(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteTopic(id);
+    return write(() => cmsStore.deleteTopic(id));
   },
   async reorderTopics(orderedIds: string[]): Promise<{ ok: boolean }> {
-    return cmsStore.reorderTopics(orderedIds);
+    return write(() => cmsStore.reorderTopics(orderedIds));
   },
   async getAdminTopicContent(id: string): Promise<TopicContentBundle> {
-    return cmsStore.getAdminTopicContent(id);
+    return read(() => cmsStore.getAdminTopicContent(id));
   },
 
   // Sections
@@ -149,7 +149,7 @@ export const api = {
     topicId: string,
     payload: { title: string; purpose?: string }
   ): Promise<SectionItem> {
-    return cmsStore.createSection(topicId, payload);
+    return write(() => cmsStore.createSection(topicId, payload));
   },
   async updateSection(
     id: string,
@@ -157,28 +157,28 @@ export const api = {
       Omit<SectionItem, 'id' | 'topicId' | 'createdAt' | 'updatedAt'>
     >
   ): Promise<SectionItem> {
-    return cmsStore.updateSection(id, fields);
+    return write(() => cmsStore.updateSection(id, fields));
   },
   async deleteSection(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteSection(id);
+    return write(() => cmsStore.deleteSection(id));
   },
   async reorderSection(
     id: string,
     direction: 'up' | 'down'
   ): Promise<{ ok: boolean }> {
-    return cmsStore.reorderSection(id, direction);
+    return write(() => cmsStore.reorderSection(id, direction));
   },
   async saveTopicTools(
     topicId: string,
     tools: TopicToolConfig[]
   ): Promise<SectionItem[]> {
-    return cmsStore.saveTopicTools(topicId, tools);
+    return write(() => cmsStore.saveTopicTools(topicId, tools));
   },
   async setVisualisationTopics(
     visualisationKey: string,
     topicIds: string[]
   ): Promise<{ ok: boolean }> {
-    return cmsStore.setVisualisationTopics(visualisationKey, topicIds);
+    return write(() => cmsStore.setVisualisationTopics(visualisationKey, topicIds));
   },
 
   // Worked Examples
@@ -192,7 +192,7 @@ export const api = {
     steps?: string[];
     finalAnswer?: string;
   }): Promise<WorkedExampleItem> {
-    return cmsStore.createWorkedExample(payload);
+    return write(() => cmsStore.createWorkedExample(payload));
   },
   async updateWorkedExample(
     id: string,
@@ -200,16 +200,16 @@ export const api = {
       Omit<WorkedExampleItem, 'id' | 'topicId' | 'createdAt' | 'updatedAt'>
     >
   ): Promise<WorkedExampleItem> {
-    return cmsStore.updateWorkedExample(id, payload);
+    return write(() => cmsStore.updateWorkedExample(id, payload));
   },
   async duplicateWorkedExample(id: string): Promise<WorkedExampleItem> {
-    return cmsStore.duplicateWorkedExample(id);
+    return write(() => cmsStore.duplicateWorkedExample(id));
   },
   async deleteWorkedExample(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteWorkedExample(id);
+    return write(() => cmsStore.deleteWorkedExample(id));
   },
   async reorderWorkedExamples(orderedIds: string[]): Promise<{ ok: boolean }> {
-    return cmsStore.reorderWorkedExamples(orderedIds);
+    return write(() => cmsStore.reorderWorkedExamples(orderedIds));
   },
 
   // Exercises
@@ -227,7 +227,7 @@ export const api = {
     correctAnswer: string;
     explanation?: string;
   }): Promise<ExerciseItem> {
-    return cmsStore.createExercise(payload);
+    return write(() => cmsStore.createExercise(payload));
   },
   async updateExercise(
     id: string,
@@ -235,16 +235,16 @@ export const api = {
       Omit<ExerciseItem, 'id' | 'topicId' | 'createdAt' | 'updatedAt'>
     >
   ): Promise<ExerciseItem> {
-    return cmsStore.updateExercise(id, payload);
+    return write(() => cmsStore.updateExercise(id, payload));
   },
   async duplicateExercise(id: string): Promise<ExerciseItem> {
-    return cmsStore.duplicateExercise(id);
+    return write(() => cmsStore.duplicateExercise(id));
   },
   async deleteExercise(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteExercise(id);
+    return write(() => cmsStore.deleteExercise(id));
   },
   async reorderExercises(orderedIds: string[]): Promise<{ ok: boolean }> {
-    return cmsStore.reorderExercises(orderedIds);
+    return write(() => cmsStore.reorderExercises(orderedIds));
   },
 
   // Challenge Questions
@@ -258,7 +258,7 @@ export const api = {
     answer?: string;
     explanation?: string;
   }): Promise<ChallengeQuestionItem> {
-    return cmsStore.createChallengeQuestion(payload);
+    return write(() => cmsStore.createChallengeQuestion(payload));
   },
   async updateChallengeQuestion(
     id: string,
@@ -266,23 +266,23 @@ export const api = {
       Omit<ChallengeQuestionItem, 'id' | 'topicId' | 'createdAt' | 'updatedAt'>
     >
   ): Promise<ChallengeQuestionItem> {
-    return cmsStore.updateChallengeQuestion(id, payload);
+    return write(() => cmsStore.updateChallengeQuestion(id, payload));
   },
   async duplicateChallengeQuestion(id: string): Promise<ChallengeQuestionItem> {
-    return cmsStore.duplicateChallengeQuestion(id);
+    return write(() => cmsStore.duplicateChallengeQuestion(id));
   },
   async deleteChallengeQuestion(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteChallengeQuestion(id);
+    return write(() => cmsStore.deleteChallengeQuestion(id));
   },
   async reorderChallengeQuestions(
     orderedIds: string[]
   ): Promise<{ ok: boolean }> {
-    return cmsStore.reorderChallengeQuestions(orderedIds);
+    return write(() => cmsStore.reorderChallengeQuestions(orderedIds));
   },
 
   // Media
   async listMedia(): Promise<MediaAssetItem[]> {
-    return cmsStore.listMedia();
+    return read(() => cmsStore.listMedia());
   },
   async uploadMedia(payload: {
     originalName: string;
@@ -291,15 +291,15 @@ export const api = {
     sizeBytes: number;
     altText?: string;
   }): Promise<MediaAssetItem> {
-    return cmsStore.uploadMedia(payload);
+    return write(() => cmsStore.uploadMedia(payload));
   },
   async deleteMedia(id: string): Promise<{ ok: boolean }> {
-    return cmsStore.deleteMedia(id);
+    return write(() => cmsStore.deleteMedia(id));
   },
 
   // Backup & Restore
   async exportBackup(): Promise<string> {
-    return cmsStore.exportBackup();
+    return read(() => cmsStore.exportBackup());
   },
   async importBackup(json: string): Promise<{
     subjects: number;
@@ -312,6 +312,6 @@ export const api = {
     challengeQuestions: number;
     mediaAssets: number;
   }> {
-    return cmsStore.importBackup(json);
+    return write(() => cmsStore.importBackup(json));
   },
 };
