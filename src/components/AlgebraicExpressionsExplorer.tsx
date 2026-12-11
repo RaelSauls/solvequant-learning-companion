@@ -8,6 +8,7 @@ type NumberAnalysis = {
   sets: { name: string; belongs: boolean }[];
   fraction: string | null;
   explanation: string;
+  status?: 'Undefined' | 'Indeterminate';
 };
 
 type ParsedRational = { numerator: bigint; denominator: bigint };
@@ -62,6 +63,30 @@ function formatFraction(value: ParsedRational): string {
 function analyseInput(input: string): NumberAnalysis | null {
   const valueText = input.trim().replace(/\s+/g, '').toLowerCase();
   if (!valueText) return null;
+
+  // Handle division by zero explicitly before rational parsing.
+  const division = valueText.match(/^([+-]?\d+)\/([+-]?\d+)$/);
+  if (division && BigInt(division[2]) === 0n) {
+    const isZeroOverZero = BigInt(division[1]) === 0n;
+    return {
+      value: Number.NaN,
+      exact: valueText,
+      kind: 'Rational',
+      sets: [
+        { name: 'Natural numbers', belongs: false },
+        { name: 'Whole numbers', belongs: false },
+        { name: 'Integers', belongs: false },
+        { name: 'Rational numbers', belongs: false },
+        { name: 'Irrational numbers', belongs: false },
+        { name: 'Real numbers', belongs: false },
+      ],
+      fraction: null,
+      status: isZeroOverZero ? 'Indeterminate' : 'Undefined',
+      explanation: isZeroOverZero
+        ? 'Zero divided by zero is indeterminate. Every number multiplied by zero gives zero, so the expression has no unique value.'
+        : 'Division by zero is undefined because no number multiplied by zero can produce a non-zero numerator.',
+    };
+  }
 
   let value: number;
   let exact = valueText;
@@ -170,7 +195,7 @@ function analyseInput(input: string): NumberAnalysis | null {
 }
 
 export default function AlgebraicExpressionsExplorer() {
-  const [entry, setEntry] = useState('√7');
+  const [entry, setEntry] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const result = useMemo(() => analyseInput(entry), [entry]);
   const isReal = Boolean(result && Number.isFinite(result.value));
@@ -203,7 +228,7 @@ export default function AlgebraicExpressionsExplorer() {
           <Calculator className="h-5 w-5 text-teal-300" aria-hidden="true" />
           <h3 className="text-base font-semibold text-white">Explore the real number system</h3>
         </div>
-        <button type="button" onClick={() => setEntry('√7')} className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-1.5 text-xs text-slate-300 hover:text-white cursor-pointer">
+        <button type="button" onClick={() => setEntry('')} className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-1.5 text-xs text-slate-300 hover:text-white cursor-pointer">
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset
         </button>
       </div>
@@ -226,7 +251,7 @@ export default function AlgebraicExpressionsExplorer() {
           <button type="button" onClick={() => insertAtCursor('ⁿ√(')} className="rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-2 text-sm font-medium text-sky-200 hover:border-teal-400 hover:text-white cursor-pointer" aria-label="Insert nth root">ⁿ√</button>
           <button type="button" onClick={() => insertAtCursor('π')} className="rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-2 text-sm font-medium text-sky-200 hover:border-teal-400 hover:text-white cursor-pointer" aria-label="Insert pi">π</button>
         </div>
-        <p className="text-[11px] text-slate-500">For an nth root, enter the index and number inside the brackets, separated by a comma. Example: ⁿ√(3,8) means the cube root of 8.</p>
+        <p className="text-sm text-slate-300">For an nth root, enter the index and number inside the brackets, separated by a comma. Example: ⁿ√(3,8) means the cube root of 8.</p>
       </div>
 
       {result ? (
@@ -236,10 +261,13 @@ export default function AlgebraicExpressionsExplorer() {
               <div>
                 <p className="text-[11px] uppercase tracking-wide font-semibold text-slate-400">Number classification</p>
                 <p className="mt-1 text-3xl font-bold text-white">{result.exact}</p>
-                {isReal && <p className="mt-1 text-sm text-slate-300">{result.kind} number</p>}
-                {!isReal && <p className="mt-1 text-sm font-medium text-amber-300">Not a real number</p>}
+                {result.status
+                  ? <p className="mt-1 text-sm font-medium text-amber-300">{result.status}</p>
+                  : isReal
+                    ? <p className="mt-1 text-sm text-slate-300">{result.kind} number</p>
+                    : <p className="mt-1 text-sm font-medium text-amber-300">Not a real number</p>}
               </div>
-              <div className="border-t border-[#233B61] pt-3">
+              {!result.status && <div className="border-t border-[#233B61] pt-3">
                 <p className="mb-2 text-xs font-semibold text-slate-300">Number sets</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2">
                   {result.sets.map((set) => (
@@ -249,13 +277,13 @@ export default function AlgebraicExpressionsExplorer() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </div>}
             </section>
 
             <section className="rounded-xl border border-[#233B61] bg-[#0B172A] p-4 flex flex-col gap-3">
               <div>
                 <p className="text-[11px] uppercase tracking-wide font-semibold text-slate-400">Decimal approximation</p>
-                <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-white">{decimalValue ?? 'Not defined in the real numbers'}</p>
+                <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-white">{result.status ? 'Not defined' : decimalValue ?? 'Not defined in the real numbers'}</p>
               </div>
               <div className="border-t border-[#233B61] pt-3">
                 <p className="text-xs font-semibold text-slate-300">Fraction form</p>
@@ -270,7 +298,9 @@ export default function AlgebraicExpressionsExplorer() {
               <h4 className="text-sm font-semibold text-white">Position on the number line</h4>
               <span className="text-[11px] text-slate-400">−10 to 10</span>
             </div>
-            {isReal ? (
+            {result.status ? (
+              <p className="text-xs text-amber-300">This expression has no defined numerical value, so it cannot be placed on the real number line.</p>
+            ) : isReal ? (
               <div className="w-full overflow-hidden">
                 <svg viewBox="0 0 600 104" role="img" aria-label={`Number line showing ${result.exact}${inRange ? ` at approximately ${result.value.toFixed(4)}` : ' outside the displayed range'}`} className="block w-full h-auto">
                   <line x1="24" y1="48" x2="576" y2="48" stroke="#94A3B8" strokeWidth="2" />
