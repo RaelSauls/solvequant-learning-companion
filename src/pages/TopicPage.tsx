@@ -279,7 +279,10 @@ export default function TopicPage({
                 )}
 
                 {sec.visualisationKey === 'functions-and-graphs' && (
-                  <FunctionsExplorer />
+                  <FunctionsExplorer
+                    key={`${sec.id}-${sec.updatedAt}`}
+                    config={sec.visualisationConfig}
+                  />
                 )}
 
                 {sec.visualisationCaption.trim() && (
