@@ -22,6 +22,7 @@ interface FunctionControlsPanelProps {
   onChangeFunctionType: (target: 'f' | 'g', nextType: FunctionType) => void;
   onUpdateSpec: (target: 'f' | 'g', patch: Partial<FunctionSpec>) => void;
   onResetFunction: (target: 'f' | 'g') => void;
+  availableFunctionTypes: FunctionType[];
 }
 
 const EXP_BASE_PRESETS = [
@@ -166,6 +167,7 @@ export default function FunctionControlsPanel({
   onChangeFunctionType,
   onUpdateSpec,
   onResetFunction,
+  availableFunctionTypes,
 }: FunctionControlsPanelProps) {
   const activeTarget = compareEnabled ? editingTarget : 'f';
   const activeSpec = activeTarget === 'g' ? secondary : primary;
@@ -336,6 +338,7 @@ export default function FunctionControlsPanel({
       </section>
 
       {/* Function Type Selection */}
+      {availableFunctionTypes.length > 1 && (
       <section
         aria-labelledby="fn-type-heading"
         className="bg-[#142847] border border-[#233E66] rounded-xl p-3 flex flex-col gap-2"
@@ -353,7 +356,9 @@ export default function FunctionControlsPanel({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5">
-          {FUNCTION_TYPE_LIST.map((item) => {
+          {FUNCTION_TYPE_LIST
+            .filter((item) => availableFunctionTypes.includes(item.type))
+            .map((item) => {
             const active = activeSpec.type === item.type;
             return (
               <button
@@ -378,6 +383,7 @@ export default function FunctionControlsPanel({
           })}
         </div>
       </section>
+      )}
 
       {/* Parameters (a, b if exponential, q) */}
       <section
