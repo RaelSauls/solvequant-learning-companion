@@ -35,6 +35,7 @@ import {
   type TopicToolConfig,
 } from '../../../types/cms';
 import NumberLabEditor from './NumberLabEditor';
+import { FUNCTION_TYPE_LIST, type FunctionType } from '../../../lib/functionsExplorer';
 
 function useSavedBanner(entityId: string | undefined) {
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
@@ -1015,7 +1016,6 @@ export function TopicEditorPanel({
     setError(null);
   }, [
     topic?.id,
-    topic?.updatedAt,
     bundle?.sections.length,
     defaultSubjectId,
     defaultCategoryId,
@@ -1482,6 +1482,13 @@ export function TopicEditorPanel({
                 (r) => r.key === tool.visualisationKey
               );
               const isNumberLab = tool.visualisationKey === 'number-detective';
+              const isFunctionsExplorer = tool.visualisationKey === 'functions-and-graphs';
+              const allowedFunctionTypes = Array.isArray(tool.visualisationConfig?.allowedFunctionTypes)
+                ? (tool.visualisationConfig.allowedFunctionTypes as unknown[]).filter((value): value is FunctionType => FUNCTION_TYPE_LIST.some((item) => item.type === value))
+                : FUNCTION_TYPE_LIST.map((item) => item.type);
+              const initialFunctionType = typeof tool.visualisationConfig?.initialFunctionType === 'string'
+                ? tool.visualisationConfig.initialFunctionType as FunctionType
+                : allowedFunctionTypes[0] || 'linear';
               const configOpen = Boolean(expandedToolConfigs[idx]);
               const imagesOpen = Boolean(expandedToolImages[idx]);
               const nlPresets: NumberLabPreset[] = isNumberLab
@@ -1615,6 +1622,39 @@ export function TopicEditorPanel({
 
                   {/* Tool-specific configuration toggles */}
                   <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {isFunctionsExplorer && (
+                      <div className="w-full rounded-lg border border-[#233E66] bg-[#0B172A] p-3 flex flex-col gap-3">
+                        <div className="flex flex-col gap-1">
+                          <label htmlFor={`function-focus-${idx}`} className="text-xs font-semibold text-sky-300">Function types available in this lesson</label>
+                          <p className="text-[11px] text-slate-400">Choose which function families learners can explore in this topic. Select more than one if appropriate.</p>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                            {FUNCTION_TYPE_LIST.map((item) => {
+                              const checked = allowedFunctionTypes.includes(item.type);
+                              return (
+                                <label key={item.type} className="flex items-center gap-2 text-xs text-slate-200">
+                                  <input type="checkbox" checked={checked} onChange={(event) => {
+                                    const next = event.target.checked
+                                      ? [...allowedFunctionTypes, item.type]
+                                      : allowedFunctionTypes.filter((type) => type !== item.type);
+                                    if (next.length === 0) return;
+                                    const nextInitial = next.includes(initialFunctionType) ? initialFunctionType : next[0];
+                                    handleToolFieldChange(idx, { visualisationConfig: { allowedFunctionTypes: next, initialFunctionType: nextInitial } });
+                                  }} />
+                                  {item.label}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          <label htmlFor={`function-focus-${idx}`} className="text-xs font-semibold text-sky-300">Starting function</label>
+                          <select id={`function-focus-${idx}`} value={initialFunctionType} onChange={(event) => handleToolFieldChange(idx, { visualisationConfig: { allowedFunctionTypes, initialFunctionType: event.target.value as FunctionType } })} className="px-3 py-2 text-sm bg-[#0B172A] border border-[#233E66] rounded-lg text-white">
+                            {FUNCTION_TYPE_LIST.filter((item) => allowedFunctionTypes.includes(item.type)).map((item) => <option key={item.type} value={item.type}>{item.label}</option>)}
+                          </select>
+                        </div>
+                      </div>
+                    )}
+
                     {isNumberLab && (
                       <button
                         type="button"
