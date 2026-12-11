@@ -18,31 +18,74 @@ import {
   type ViewWindow,
 } from '../lib/functionsExplorer';
 
-export default function FunctionsExplorer() {
-  const [primary, setPrimary] = useState<FunctionSpec>(() => ({
-    type: 'linear',
-    a: 1,
-    b: 2,
-    q: 0,
-    visible: true,
-  }));
+interface FunctionsExplorerConfig {
+  allowedFunctionTypes?: FunctionType[];
+  initialFunctionType?: FunctionType;
+}
 
-  const [secondary, setSecondary] = useState<FunctionSpec>(() => ({
-    type: 'quadratic',
-    a: 1,
-    b: 0,
-    q: 0,
-    visible: true,
-  }));
+interface FunctionsExplorerProps {
+  config?: Record<string, unknown>;
+}
+
+const ALL_FUNCTION_TYPES: FunctionType[] = [
+  'linear',
+  'quadratic',
+  'hyperbola',
+  'exponential',
+  'sin',
+  'cos',
+  'tan',
+];
+
+function isFunctionType(value: unknown): value is FunctionType {
+  return (
+    typeof value === 'string' &&
+    ALL_FUNCTION_TYPES.includes(value as FunctionType)
+  );
+}
+
+function getFunctionsExplorerSettings(config?: Record<string, unknown>) {
+  const raw = (config ?? {}) as FunctionsExplorerConfig;
+  const allowedFunctionTypes = Array.isArray(raw.allowedFunctionTypes)
+    ? raw.allowedFunctionTypes.filter(isFunctionType)
+    : ALL_FUNCTION_TYPES;
+  const availableTypes =
+    allowedFunctionTypes.length > 0 ? allowedFunctionTypes : ALL_FUNCTION_TYPES;
+  const initialFunctionType =
+    isFunctionType(raw.initialFunctionType) &&
+    availableTypes.includes(raw.initialFunctionType)
+      ? raw.initialFunctionType
+      : availableTypes[0];
+  return { availableTypes, initialFunctionType };
+}
+
+export default function FunctionsExplorer({ config }: FunctionsExplorerProps) {
+  const settings = getFunctionsExplorerSettings(config);
+  const [primary, setPrimary] = useState<FunctionSpec>(() => {
+    const meta = FUNCTION_META_MAP[settings.initialFunctionType];
+    return {
+      type: settings.initialFunctionType,
+      ...meta.defaultParams,
+      visible: true,
+    };
+  });
+
+  const [secondary, setSecondary] = useState<FunctionSpec>(() => {
+    const secondaryType = settings.availableTypes.includes('quadratic')
+      ? 'quadratic'
+      : settings.initialFunctionType;
+    const meta = FUNCTION_META_MAP[secondaryType];
+    return { type: secondaryType, ...meta.defaultParams, visible: true };
+  });
 
   const [compareEnabled, setCompareEnabled] = useState(false);
   const [editingTarget, setEditingTarget] = useState<'f' | 'g'>('f');
 
   const [viewWindow, setViewWindow] = useState<ViewWindow>(
-    () => FUNCTION_META_MAP.linear.defaultWindow
+    () => FUNCTION_META_MAP[settings.initialFunctionType].defaultWindow
   );
   const [tableRange, setTableRange] = useState<TableRange>(
-    () => FUNCTION_META_MAP.linear.defaultTableRange
+    () => FUNCTION_META_MAP[settings.initialFunctionType].defaultTableRange
   );
 
   const [selectedX, setSelectedX] = useState<number | null>(null);
@@ -281,6 +324,7 @@ export default function FunctionsExplorer() {
               onChangeFunctionType={handleChangeFunctionType}
               onUpdateSpec={handleUpdateSpec}
               onResetFunction={handleResetFunction}
+              availableFunctionTypes={settings.availableTypes}
             />
           </div>
         </div>
