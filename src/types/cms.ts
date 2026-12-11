@@ -284,4 +284,10 @@ export const VISUALISATION_REGISTRY: VisualisationOption[] = [
     description:
       'Explore Grade 10 linear, quadratic, hyperbola, exponential, and trigonometric functions with live equations, tables of values, and graph properties.',
   },
+  {
+    key: 'algebraic-expressions',
+    name: 'Algebraic Expressions Explorer',
+    description:
+      'Explore number classification, fractions, decimal approximations, and positions on the number line.',
+  },
 ];
