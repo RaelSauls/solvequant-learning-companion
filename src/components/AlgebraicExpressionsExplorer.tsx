@@ -1,20 +1,62 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Calculator, Info, RotateCcw } from 'lucide-react';
 
 type NumberAnalysis = {
   value: number;
   exact: string;
   kind: 'Rational' | 'Irrational';
-  sets: string[];
+  sets: { name: string; belongs: boolean }[];
   fraction: string | null;
   explanation: string;
 };
 
-function gcd(a: number, b: number): number {
-  let x = Math.abs(a);
-  let y = Math.abs(b);
-  while (y) [x, y] = [y, x % y];
-  return x || 1;
+type ParsedRational = { numerator: bigint; denominator: bigint };
+
+function gcdBigInt(a: bigint, b: bigint): bigint {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) [x, y] = [y, x % y];
+  return x || 1n;
+}
+
+function parseRational(text: string): ParsedRational | null {
+  const fraction = text.match(/^([+-]?\d+)\/([+-]?\d+)$/);
+  if (fraction) {
+    const numerator = BigInt(fraction[1]);
+    const denominator = BigInt(fraction[2]);
+    if (denominator === 0n) return null;
+    const sign = denominator < 0n ? -1n : 1n;
+    const divisor = gcdBigInt(numerator, denominator);
+    return { numerator: (numerator / divisor) * sign, denominator: (denominator / divisor) * sign };
+  }
+
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text)) return null;
+  const negative = text.startsWith('-');
+  const unsigned = text.replace(/^[+-]/, '');
+  const [whole, decimal = ''] = unsigned.split('.');
+  const denominator = 10n ** BigInt(decimal.length);
+  const numerator = BigInt((whole || '0') + decimal) * (negative ? -1n : 1n);
+  const divisor = gcdBigInt(numerator, denominator);
+  return { numerator: numerator / divisor, denominator: denominator / divisor };
+}
+
+function integerNthRoot(value: bigint, degree: number): bigint | null {
+  if (value < 0n || degree < 1 || degree > 12) return null;
+  if (value < 2n || degree === 1) return value;
+  let low = 1n;
+  let high = value;
+  while (low <= high) {
+    const middle = (low + high) / 2n;
+    const power = middle ** BigInt(degree);
+    if (power === value) return middle;
+    if (power < value) low = middle + 1n;
+    else high = middle - 1n;
+  }
+  return null;
+}
+
+function formatFraction(value: ParsedRational): string {
+  return value.denominator === 1n ? `${value.numerator}/1` : `${value.numerator}/${value.denominator}`;
 }
 
 function analyseInput(input: string): NumberAnalysis | null {
@@ -26,84 +68,133 @@ function analyseInput(input: string): NumberAnalysis | null {
   let kind: NumberAnalysis['kind'] = 'Rational';
   let fraction: string | null = null;
   let explanation = '';
+  let exactRational: ParsedRational | null = null;
 
   if (valueText === 'π' || valueText === 'pi') {
     value = Math.PI;
     exact = 'π';
     kind = 'Irrational';
-    explanation =
-      'π is irrational. Its decimal expansion does not terminate or repeat, so it cannot be written as an exact fraction of two integers.';
+    explanation = 'π is irrational. Its decimal expansion does not terminate or repeat, so it cannot be written as an exact fraction of two integers.';
   } else {
-    const rootMatch = valueText.match(/^(?:√(\d+)|sqrt\((\d+)\))$/);
-    const fractionMatch = valueText.match(/^([+-]?\d+)\/(\d+)$/);
-    const decimalMatch = valueText.match(/^[+-]?(?:\d+\.?\d*|\.\d+)$/);
+    let degree = 1;
+    let radicandText = '';
+    let rootNotation = '';
 
-    if (rootMatch) {
-      const radicand = Number(rootMatch[1] ?? rootMatch[2]);
-      if (!Number.isSafeInteger(radicand)) return null;
-      value = Math.sqrt(radicand);
-      const root = Math.sqrt(radicand);
-      if (Number.isInteger(root)) {
-        exact = String(root);
-        explanation =
-          'This square root is a whole number. It can therefore be written as a fraction with denominator 1.';
-        fraction = `${root}/1`;
+    const squareRoot = valueText.match(/^√([+-]?(?:\d+\.?\d*|\.\d+))$/) || valueText.match(/^sqrt\(([+-]?(?:\d+\.?\d*|\.\d+))\)$/);
+    const indexedRoot = valueText.match(/^ⁿ√\((\d+),([+-]?(?:\d+\.?\d*|\.\d+))\)$/);
+    const superscriptRoot = valueText.match(/^([²³⁴⁵⁶⁷⁸⁹])√([+-]?(?:\d+\.?\d*|\.\d+))$/);
+
+    if (squareRoot) {
+      degree = 2;
+      radicandText = squareRoot[1];
+      rootNotation = `√${radicandText}`;
+    } else if (indexedRoot) {
+      degree = Number(indexedRoot[1]);
+      radicandText = indexedRoot[2];
+      if (degree < 2 || degree > 12) return null;
+      rootNotation = `${degree}th root of ${radicandText}`;
+    } else if (superscriptRoot) {
+      degree = ['²','³','⁴','⁵','⁶','⁷','⁸','⁹'].indexOf(superscriptRoot[1]) + 2;
+      radicandText = superscriptRoot[2];
+      rootNotation = `${superscriptRoot[1]}√${radicandText}`;
+    }
+
+    if (radicandText !== '') {
+      const radicand = parseRational(radicandText);
+      if (!radicand) return null;
+      if (radicand.numerator < 0n && degree % 2 === 0) {
+        return {
+          value: Number.NaN,
+          exact: rootNotation,
+          kind: 'Rational',
+          sets: [
+            { name: 'Natural numbers', belongs: false },
+            { name: 'Whole numbers', belongs: false },
+            { name: 'Integers', belongs: false },
+            { name: 'Rational numbers', belongs: false },
+            { name: 'Irrational numbers', belongs: false },
+            { name: 'Real numbers', belongs: false },
+          ],
+          fraction: null,
+          explanation: 'An even root of a negative number is not a real number. It cannot be placed on the real number line.',
+        };
+      }
+
+      const negative = radicand.numerator < 0n;
+      const absNumerator = negative ? -radicand.numerator : radicand.numerator;
+      const numeratorRoot = integerNthRoot(absNumerator, degree);
+      const denominatorRoot = integerNthRoot(radicand.denominator, degree);
+      value = negative ? -Math.pow(Number(absNumerator) / Number(radicand.denominator), 1 / degree) : Math.pow(Number(radicand.numerator) / Number(radicand.denominator), 1 / degree);
+      exact = rootNotation;
+
+      if (numeratorRoot !== null && denominatorRoot !== null) {
+        exactRational = { numerator: negative ? -numeratorRoot : numeratorRoot, denominator: denominatorRoot };
+        const divisor = gcdBigInt(exactRational.numerator, exactRational.denominator);
+        exactRational = { numerator: exactRational.numerator / divisor, denominator: exactRational.denominator / divisor };
+        value = Number(exactRational.numerator) / Number(exactRational.denominator);
+        kind = 'Rational';
+        fraction = formatFraction(exactRational);
+        explanation = `The ${degree === 2 ? 'square root' : `${degree}th root`} is exact because both the numerator and denominator have whole-number ${degree === 2 ? 'square roots' : `${degree}th roots`}. The result is rational.`;
       } else {
-        exact = `√${radicand}`;
         kind = 'Irrational';
-        explanation =
-          'This square root is not a whole number. Its decimal expansion continues without terminating or repeating, so it cannot be expressed as an exact fraction of two integers.';
+        fraction = null;
+        explanation = `This ${degree === 2 ? 'square root' : `${degree}th root`} cannot be expressed as an exact fraction of two integers. Its decimal expansion is non-terminating and non-repeating, so the result is irrational.`;
       }
-    } else if (fractionMatch && Number(fractionMatch[2]) !== 0) {
-      const numerator = Number(fractionMatch[1]);
-      const denominator = Number(fractionMatch[2]);
-      value = numerator / denominator;
-      const divisor = gcd(numerator, denominator);
-      const sign = denominator < 0 ? -1 : 1;
-      fraction = `${(numerator / divisor) * sign}/${Math.abs(denominator / divisor)}`;
-      exact = valueText;
-      explanation =
-        'A fraction whose numerator and denominator are integers, with a non-zero denominator, is a rational number.';
-    } else if (decimalMatch) {
-      value = Number(valueText);
-      if (!Number.isFinite(value)) return null;
-      const unsigned = valueText.replace(/^[+-]/, '');
-      const decimalPlaces = unsigned.includes('.') ? unsigned.split('.')[1].length : 0;
-      if (decimalPlaces <= 10) {
-        const denominator = 10 ** decimalPlaces;
-        const numerator = Math.round(value * denominator);
-        const divisor = gcd(numerator, denominator);
-        fraction = `${numerator / divisor}/${denominator / divisor}`;
-      }
-      explanation =
-        'A terminating decimal can be converted into a fraction, so it is rational.';
     } else {
-      return null;
+      exactRational = parseRational(valueText);
+      if (!exactRational) return null;
+      value = Number(exactRational.numerator) / Number(exactRational.denominator);
+      if (!Number.isFinite(value)) return null;
+      kind = 'Rational';
+      fraction = formatFraction(exactRational);
+      exact = valueText;
+      explanation = valueText.includes('/')
+        ? 'A fraction of two integers with a non-zero denominator is a rational number.'
+        : 'A terminating decimal can be written as a fraction, so it is rational.';
     }
   }
 
   if (!Number.isFinite(value)) return null;
-
-  const sets: string[] = [];
-  if (Number.isInteger(value) && value > 0) sets.push('Natural numbers');
-  if (Number.isInteger(value) && value >= 0) sets.push('Whole numbers');
-  if (Number.isInteger(value)) sets.push('Integers');
-  sets.push(kind === 'Rational' ? 'Rational numbers' : 'Irrational numbers');
-  sets.push('Real numbers');
-
+  const isInteger = kind === 'Rational' && exactRational !== null && exactRational.denominator === 1n;
+  const isNatural = isInteger && exactRational!.numerator > 0n;
+  const isWhole = isInteger && exactRational!.numerator >= 0n;
+  const sets = [
+    { name: 'Natural numbers', belongs: isNatural },
+    { name: 'Whole numbers', belongs: isWhole },
+    { name: 'Integers', belongs: isInteger },
+    { name: 'Rational numbers', belongs: kind === 'Rational' },
+    { name: 'Irrational numbers', belongs: kind === 'Irrational' },
+    { name: 'Real numbers', belongs: true },
+  ];
   return { value, exact, kind, sets, fraction, explanation };
 }
 
-const quickEntries = ['√7', '-4', '3/4', '0.375', 'π', '√25'];
-
 export default function AlgebraicExpressionsExplorer() {
   const [entry, setEntry] = useState('√7');
+  const inputRef = useRef<HTMLInputElement>(null);
   const result = useMemo(() => analyseInput(entry), [entry]);
-  const decimalValue = result?.value.toFixed(8);
-  const inRange = Boolean(result && result.value >= -10 && result.value <= 10);
-  const markerPosition = result
+  const isReal = Boolean(result && Number.isFinite(result.value));
+  const decimalValue = isReal ? result!.value.toFixed(8) : null;
+  const inRange = Boolean(isReal && result!.value >= -10 && result!.value <= 10);
+  const markerPosition = result && isReal
     ? 24 + (((Math.max(-10, Math.min(10, result.value)) + 10) / 20) * 552)
     : 300;
+
+  const insertAtCursor = (text: string) => {
+    const input = inputRef.current;
+    if (!input) {
+      setEntry((current) => `${current}${text}`);
+      return;
+    }
+    const start = input.selectionStart ?? entry.length;
+    const end = input.selectionEnd ?? entry.length;
+    const next = `${entry.slice(0, start)}${text}${entry.slice(end)}`;
+    setEntry(next);
+    requestAnimationFrame(() => {
+      input.focus();
+      input.setSelectionRange(start + text.length, start + text.length);
+    });
+  };
 
   return (
     <div className="w-full rounded-2xl border border-[#233B61] bg-[#0F1E36] p-4 sm:p-6 flex flex-col gap-5">
@@ -112,44 +203,30 @@ export default function AlgebraicExpressionsExplorer() {
           <Calculator className="h-5 w-5 text-teal-300" aria-hidden="true" />
           <h3 className="text-base font-semibold text-white">Explore the real number system</h3>
         </div>
-        <button
-          type="button"
-          onClick={() => setEntry('√7')}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-1.5 text-xs text-slate-300 hover:text-white cursor-pointer"
-        >
+        <button type="button" onClick={() => setEntry('√7')} className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-1.5 text-xs text-slate-300 hover:text-white cursor-pointer">
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset
         </button>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="algebraic-number-input" className="text-sm font-medium text-slate-200">
-          Enter a number or expression
-        </label>
+        <label htmlFor="algebraic-number-input" className="text-sm font-medium text-slate-200">Enter a number or expression</label>
         <input
+          ref={inputRef}
           id="algebraic-number-input"
           type="text"
           value={entry}
           onChange={(event) => setEntry(event.target.value)}
-          placeholder="e.g. √7, -4, 3/4, 0.375, π"
+          placeholder="Enter a number or expression"
           autoComplete="off"
           spellCheck={false}
           className="w-full rounded-xl border border-[#2A4773] bg-[#0B172A] px-4 py-3 text-lg text-white placeholder:text-slate-500 outline-none focus:border-teal-400"
         />
         <div className="flex flex-wrap gap-2">
-          {quickEntries.map((sample) => (
-            <button
-              key={sample}
-              type="button"
-              onClick={() => setEntry(sample)}
-              className="rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-1.5 text-xs font-medium text-sky-200 hover:border-teal-400 hover:text-white cursor-pointer"
-            >
-              {sample}
-            </button>
-          ))}
+          <button type="button" onClick={() => insertAtCursor('√')} className="rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-2 text-sm font-medium text-sky-200 hover:border-teal-400 hover:text-white cursor-pointer" aria-label="Insert square root">√</button>
+          <button type="button" onClick={() => insertAtCursor('ⁿ√(')} className="rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-2 text-sm font-medium text-sky-200 hover:border-teal-400 hover:text-white cursor-pointer" aria-label="Insert nth root">ⁿ√</button>
+          <button type="button" onClick={() => insertAtCursor('π')} className="rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-2 text-sm font-medium text-sky-200 hover:border-teal-400 hover:text-white cursor-pointer" aria-label="Insert pi">π</button>
         </div>
-        <p className="text-[11px] text-slate-500">
-          Supported inputs: integers, terminating decimals, fractions, positive integer square roots and π. Use √7 or sqrt(7).
-        </p>
+        <p className="text-[11px] text-slate-500">For an nth root, enter the index and number inside the brackets, separated by a comma. Example: ⁿ√(3,8) means the cube root of 8.</p>
       </div>
 
       {result ? (
@@ -159,17 +236,17 @@ export default function AlgebraicExpressionsExplorer() {
               <div>
                 <p className="text-[11px] uppercase tracking-wide font-semibold text-slate-400">Number classification</p>
                 <p className="mt-1 text-3xl font-bold text-white">{result.exact}</p>
-                <span className={`inline-flex mt-2 rounded-full px-2.5 py-1 text-xs font-semibold ${result.kind === 'Rational' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-violet-500/15 text-violet-300'}`}>
-                  {result.kind} number
-                </span>
+                {isReal && <p className="mt-1 text-sm text-slate-300">{result.kind} number</p>}
+                {!isReal && <p className="mt-1 text-sm font-medium text-amber-300">Not a real number</p>}
               </div>
               <div className="border-t border-[#233B61] pt-3">
                 <p className="mb-2 text-xs font-semibold text-slate-300">Number sets</p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2">
                   {result.sets.map((set) => (
-                    <span key={set} className="rounded-md border border-sky-400/25 bg-sky-400/10 px-2 py-1 text-[11px] text-sky-200">
-                      {set}
-                    </span>
+                    <div key={set.name} className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-300">{set.name}</span>
+                      <span className={set.belongs ? 'font-semibold text-emerald-300' : 'text-slate-500'}>{set.belongs ? 'Yes' : 'No'}</span>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -178,7 +255,7 @@ export default function AlgebraicExpressionsExplorer() {
             <section className="rounded-xl border border-[#233B61] bg-[#0B172A] p-4 flex flex-col gap-3">
               <div>
                 <p className="text-[11px] uppercase tracking-wide font-semibold text-slate-400">Decimal approximation</p>
-                <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-white">{decimalValue}</p>
+                <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-white">{decimalValue ?? 'Not defined in the real numbers'}</p>
               </div>
               <div className="border-t border-[#233B61] pt-3">
                 <p className="text-xs font-semibold text-slate-300">Fraction form</p>
@@ -193,38 +270,29 @@ export default function AlgebraicExpressionsExplorer() {
               <h4 className="text-sm font-semibold text-white">Position on the number line</h4>
               <span className="text-[11px] text-slate-400">−10 to 10</span>
             </div>
-            <div className="w-full overflow-hidden">
-              <svg viewBox="0 0 600 104" role="img" aria-label={`Number line showing ${result.exact}${inRange ? ` at approximately ${result.value.toFixed(4)}` : ' outside the displayed range'}`} className="block w-full h-auto">
-                <line x1="24" y1="48" x2="576" y2="48" stroke="#94A3B8" strokeWidth="2" />
-                <path d="M24 48 L33 43 L33 53 Z M576 48 L567 43 L567 53 Z" fill="#94A3B8" />
-                {Array.from({ length: 21 }, (_, index) => index - 10).map((number) => {
-                  const x = 24 + ((number + 10) / 20) * 552;
-                  return (
-                    <g key={number}>
-                      <line x1={x} y1="41" x2={x} y2="55" stroke="#94A3B8" strokeWidth="1.2" />
-                      <text x={x} y="76" fill="#CBD5E1" fontSize="12" textAnchor="middle">{number}</text>
-                    </g>
-                  );
-                })}
-                {inRange && (
-                  <g>
-                    <line x1={markerPosition} y1="17" x2={markerPosition} y2="48" stroke="#2DD4BF" strokeWidth="2" />
-                    <circle cx={markerPosition} cy="48" r="6" fill="#2DD4BF" stroke="#0B172A" strokeWidth="2" />
-                    <text x={Math.max(38, Math.min(562, markerPosition))} y="13" fill="#5EEAD4" fontSize="13" fontWeight="600" textAnchor="middle">{result.exact}</text>
-                  </g>
-                )}
-              </svg>
-            </div>
-            {!inRange && (
-              <p className="text-xs text-amber-300">This value is outside the displayed number line.</p>
+            {isReal ? (
+              <div className="w-full overflow-hidden">
+                <svg viewBox="0 0 600 104" role="img" aria-label={`Number line showing ${result.exact}${inRange ? ` at approximately ${result.value.toFixed(4)}` : ' outside the displayed range'}`} className="block w-full h-auto">
+                  <line x1="24" y1="48" x2="576" y2="48" stroke="#94A3B8" strokeWidth="2" />
+                  <path d="M24 48 L33 43 L33 53 Z M576 48 L567 43 L567 53 Z" fill="#94A3B8" />
+                  {Array.from({ length: 21 }, (_, index) => index - 10).map((number) => {
+                    const x = 24 + ((number + 10) / 20) * 552;
+                    return <g key={number}><line x1={x} y1="41" x2={x} y2="55" stroke="#94A3B8" strokeWidth="1.2" /><text x={x} y="76" fill="#CBD5E1" fontSize="12" textAnchor="middle">{number}</text></g>;
+                  })}
+                  {inRange && <g><line x1={markerPosition} y1="17" x2={markerPosition} y2="48" stroke="#2DD4BF" strokeWidth="2" /><circle cx={markerPosition} cy="48" r="6" fill="#2DD4BF" stroke="#0B172A" strokeWidth="2" /><text x={Math.max(38, Math.min(562, markerPosition))} y="13" fill="#5EEAD4" fontSize="13" fontWeight="600" textAnchor="middle">{result.exact}</text></g>}
+                </svg>
+              </div>
+            ) : (
+              <p className="text-xs text-amber-300">This value cannot be placed on the real number line because it is not a real number.</p>
             )}
-            <p className="text-[11px] text-slate-500">The marker shows the approximate position of the entered value.</p>
+            {isReal && !inRange && <p className="text-xs text-amber-300">This value is outside the displayed number line.</p>}
+            {isReal && <p className="text-[11px] text-slate-500">The marker shows the approximate position of the entered value.</p>}
           </section>
         </>
       ) : (
         <div className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>That entry isn't supported yet. Try an integer, fraction, terminating decimal, positive integer square root such as √7, or π.</p>
+          <p>That entry isn't supported yet. Enter an integer, fraction, terminating decimal, square root, nth root or π.</p>
         </div>
       )}
     </div>
