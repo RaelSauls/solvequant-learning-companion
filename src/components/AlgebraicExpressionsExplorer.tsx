@@ -8,7 +8,7 @@ type NumberAnalysis = {
   sets: { name: string; belongs: boolean }[];
   fraction: string | null;
   explanation: string;
-  status?: 'Undefined' | 'Indeterminate';
+  status?: 'Undefined' | 'Indeterminate' | 'Non-real';
 };
 
 type ParsedRational = { numerator: bigint; denominator: bigint };
@@ -222,6 +222,231 @@ function analyseInput(input: string): NumberAnalysis | null {
   return { value, exact, kind, sets, fraction, explanation };
 }
 
+
+type ExpressionValue = {
+  value: number;
+  rational: ParsedRational | null;
+  key: string;
+  radical?: { degree: number; radicand: ParsedRational };
+};
+
+function normaliseRational(numerator: bigint, denominator: bigint): ParsedRational {
+  if (denominator === 0n) throw new Error('DIV_ZERO');
+  const sign = denominator < 0n ? -1n : 1n;
+  const divisor = gcdBigInt(numerator, denominator);
+  return { numerator: (numerator / divisor) * sign, denominator: (denominator / divisor) * sign };
+}
+
+function addRational(a: ParsedRational, b: ParsedRational): ParsedRational {
+  return normaliseRational(a.numerator * b.denominator + b.numerator * a.denominator, a.denominator * b.denominator);
+}
+function subtractRational(a: ParsedRational, b: ParsedRational): ParsedRational {
+  return normaliseRational(a.numerator * b.denominator - b.numerator * a.denominator, a.denominator * b.denominator);
+}
+function multiplyRational(a: ParsedRational, b: ParsedRational): ParsedRational {
+  return normaliseRational(a.numerator * b.numerator, a.denominator * b.denominator);
+}
+function divideRational(a: ParsedRational, b: ParsedRational): ParsedRational {
+  if (b.numerator === 0n) throw new Error(a.numerator === 0n ? 'INDETERMINATE' : 'DIV_ZERO');
+  return normaliseRational(a.numerator * b.denominator, a.denominator * b.numerator);
+}
+
+function expressionResult(input: string): NumberAnalysis | null {
+  const compact = input.trim().replace(/\s+/g, '').replace(/pi/gi, 'π')
+    .replace(/ⁿ√\((\d+),([^()]+)\)/g, 'root($1,$2)')
+    .replace(/√/g, 'sqrt')
+    .replace(/sqrt([+-]?(?:\d+(?:\.\d+)?|\.\d+))/g, 'sqrt($1)');
+  if (!compact) return null;
+
+  const tokens = compact.match(/(?:\d+\.\d*\(\d+\)|\.\d+\(\d+\)|\d+\.\d+|\d+\.?|\.\d+|π|sqrt|root|[()+\-*/^,])/g);
+  if (!tokens || tokens.join('') !== compact) return null;
+  let position = 0;
+  const peek = () => tokens[position];
+  const take = () => tokens[position++];
+
+  const parsePrimary = (): ExpressionValue => {
+    const token = take();
+    if (!token) throw new Error('INVALID');
+    if (token === '+') return parsePrimary();
+    if (token === '-') {
+      const item = parsePrimary();
+      return {
+        value: -item.value,
+        rational: item.rational ? normaliseRational(-item.rational.numerator, item.rational.denominator) : null,
+        key: `(-${item.key})`,
+        radical: item.radical
+      };
+    }
+    if (token === '(') {
+      const item = parseAdditive();
+      if (take() !== ')') throw new Error('INVALID');
+      return item;
+    }
+    if (token === 'π') return { value: Math.PI, rational: null, key: 'π' };
+    if (token === 'sqrt' || token === 'root') {
+      if (take() !== '(') throw new Error('INVALID');
+      let degree = 2;
+      if (token === 'root') {
+        const degreeToken = take();
+        if (!degreeToken || !/^\d+$/.test(degreeToken) || take() !== ',') throw new Error('INVALID');
+        degree = Number(degreeToken);
+        if (degree < 2 || degree > 12) throw new Error('INVALID');
+      }
+      const radicand = parseAdditive();
+      if (take() !== ')') throw new Error('INVALID');
+      if (radicand.value < 0 && degree % 2 === 0) throw new Error('NON_REAL');
+      if (radicand.rational) {
+        const negative = radicand.rational.numerator < 0n;
+        const absNumerator = negative ? -radicand.rational.numerator : radicand.rational.numerator;
+        const nr = integerNthRoot(absNumerator, degree);
+        const dr = integerNthRoot(radicand.rational.denominator, degree);
+        const value = negative
+          ? -Math.pow(Number(absNumerator) / Number(radicand.rational.denominator), 1 / degree)
+          : Math.pow(Number(radicand.rational.numerator) / Number(radicand.rational.denominator), 1 / degree);
+        if (nr !== null && dr !== null) {
+          const rational = normaliseRational(negative ? -nr : nr, dr);
+          return { value: Number(rational.numerator) / Number(rational.denominator), rational, key: `root${degree}(${radicand.key})` };
+        }
+        return { value, rational: null, key: `root${degree}(${radicand.key})`, radical: { degree, radicand: radicand.rational } };
+      }
+      return { value: Math.sign(radicand.value) * Math.pow(Math.abs(radicand.value), 1 / degree), rational: null, key: `root${degree}(${radicand.key})` };
+    }
+    const rational = parseRational(token);
+    if (!rational) throw new Error('INVALID');
+    return { value: Number(rational.numerator) / Number(rational.denominator), rational, key: token };
+  };
+
+  const parsePower = (): ExpressionValue => {
+    let left = parsePrimary();
+    if (peek() === '^') {
+      take();
+      const right = parseUnary();
+      if (!right.rational || right.rational.denominator !== 1n) throw new Error('INVALID');
+      const exponent = Number(right.rational.numerator);
+      if (!Number.isInteger(exponent) || Math.abs(exponent) > 100) throw new Error('INVALID');
+      if (left.value === 0 && exponent < 0) throw new Error('DIV_ZERO');
+      const value = Math.pow(left.value, exponent);
+      let rational: ParsedRational | null = null;
+      if (left.rational) {
+        if (exponent >= 0) rational = normaliseRational(left.rational.numerator ** BigInt(exponent), left.rational.denominator ** BigInt(exponent));
+        else rational = normaliseRational(left.rational.denominator ** BigInt(-exponent), left.rational.numerator ** BigInt(-exponent));
+      } else if (exponent === 0) rational = { numerator: 1n, denominator: 1n };
+      else if (left.radical && exponent === left.radical.degree) rational = left.radical.radicand;
+      left = { value, rational, key: `(${left.key}^${exponent})` };
+    }
+    return left;
+  };
+
+  const parseUnary = (): ExpressionValue => {
+    if (peek() === '+') {
+      take();
+      return parseUnary();
+    }
+    if (peek() === '-') {
+      take();
+      const item = parseUnary();
+      return {
+        value: -item.value,
+        rational: item.rational ? normaliseRational(-item.rational.numerator, item.rational.denominator) : null,
+        key: `(-${item.key})`,
+        radical: item.radical
+      };
+    }
+    return parsePower();
+  };
+
+  const parseMultiplicative = (): ExpressionValue => {
+    let left = parseUnary();
+    while (peek() === '*' || peek() === '/' || peek() === '(' || peek() === 'sqrt' || peek() === 'root' || peek() === 'π' || (peek() !== undefined && /^(?:\d|\.)/.test(peek()!))) {
+      const explicitOperator = peek() === '*' || peek() === '/';
+      const operator = explicitOperator ? take() : '*';
+      const right = parseUnary();
+      if (operator === '/' && right.value === 0) throw new Error(left.value === 0 ? 'INDETERMINATE' : 'DIV_ZERO');
+      let rational: ParsedRational | null = null;
+      if (left.rational && right.rational) {
+        rational = operator === '*' ? multiplyRational(left.rational, right.rational) : divideRational(left.rational, right.rational);
+      } else if ((operator === '*' && (left.value === 0 || right.value === 0)) || (operator === '/' && left.value === 0 && right.value !== 0)) {
+        rational = { numerator: 0n, denominator: 1n };
+      } else if (left.key === right.key && operator === '/') {
+        rational = { numerator: 1n, denominator: 1n };
+      } else if (operator === '*' && left.radical && left.key === right.key && left.radical.degree === 2) {
+        rational = left.radical.radicand;
+      }
+      left = {
+        value: operator === '*' ? left.value * right.value : left.value / right.value,
+        rational,
+        key: `(${left.key}${operator}${right.key})`
+      };
+    }
+    return left;
+  };
+
+  const parseAdditive = (): ExpressionValue => {
+    let left = parseMultiplicative();
+    while (peek() === '+' || peek() === '-') {
+      const operator = take();
+      const right = parseMultiplicative();
+      let rational: ParsedRational | null = null;
+      if (left.rational && right.rational) rational = operator === '+' ? addRational(left.rational, right.rational) : subtractRational(left.rational, right.rational);
+      else if (left.key === right.key) rational = { numerator: operator === '-' ? 0n : 2n, denominator: 1n };
+      left = {
+        value: operator === '+' ? left.value + right.value : left.value - right.value,
+        rational,
+        key: `(${left.key}${operator}${right.key})`
+      };
+    }
+    return left;
+  };
+
+  try {
+    const evaluated = parseAdditive();
+    if (position !== tokens.length || !Number.isFinite(evaluated.value)) return null;
+    const rational = evaluated.rational;
+    const kind: NumberAnalysis['kind'] = rational ? 'Rational' : 'Irrational';
+    const value = evaluated.value;
+    const isInteger = Boolean(rational && rational.denominator === 1n);
+    const isNatural = Boolean(isInteger && rational!.numerator > 0n);
+    const isWhole = Boolean(isInteger && rational!.numerator >= 0n);
+    const sets = [
+      { name: 'Natural numbers', belongs: isNatural },
+      { name: 'Whole numbers', belongs: isWhole },
+      { name: 'Integers', belongs: isInteger },
+      { name: 'Rational numbers', belongs: kind === 'Rational' },
+      { name: 'Irrational numbers', belongs: kind === 'Irrational' },
+      { name: 'Real numbers', belongs: true }
+    ];
+    const exact = input.trim();
+    return {
+      value, exact, kind, sets,
+      fraction: rational ? formatFraction(rational) : null,
+      explanation: rational
+        ? `The expression evaluates to ${formatFraction(rational)}. Its exact result can be expressed as a fraction of two integers, so it is rational.`
+        : 'The expression has a real value that cannot be expressed as an exact fraction of two integers, so the result is irrational.'
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'INVALID';
+    if (reason !== 'NON_REAL' && reason !== 'DIV_ZERO' && reason !== 'INDETERMINATE') return null;
+    const status: NumberAnalysis['status'] = reason === 'NON_REAL' ? 'Non-real' : reason === 'INDETERMINATE' ? 'Indeterminate' : 'Undefined';
+    return {
+      value: Number.NaN, exact: input.trim(), kind: 'Rational',
+      sets: [
+        { name: 'Natural numbers', belongs: false },
+        { name: 'Whole numbers', belongs: false },
+        { name: 'Integers', belongs: false },
+        { name: 'Rational numbers', belongs: false },
+        { name: 'Irrational numbers', belongs: false },
+        { name: 'Real numbers', belongs: false }
+      ],
+      fraction: null, status,
+      explanation: reason === 'NON_REAL'
+        ? 'An even root of a negative number is not a real number. The expression therefore has a non-real result.'
+        : reason === 'INDETERMINATE'
+          ? 'Zero divided by zero is indeterminate because there is no unique value for the expression.'
+          : 'The expression is undefined because it requires division by zero.'
+    };
+  }
+}
+
 function getSetExplanation(setName: string, kind: NumberAnalysis['kind']): string {
   switch (setName) {
     case 'Natural numbers':
@@ -245,7 +470,7 @@ export default function AlgebraicExpressionsExplorer() {
   const [entry, setEntry] = useState('');
   const [decimalPlaces, setDecimalPlaces] = useState(2);
   const inputRef = useRef<HTMLInputElement>(null);
-  const result = useMemo(() => analyseInput(entry), [entry]);
+  const result = useMemo(() => analyseInput(entry) ?? expressionResult(entry), [entry]);
   const isReal = Boolean(result && Number.isFinite(result.value));
   const decimalValue = isReal ? result!.value.toFixed(10) : null;
   const roundedValue = isReal ? result!.value.toFixed(decimalPlaces) : null;
@@ -408,7 +633,7 @@ export default function AlgebraicExpressionsExplorer() {
       ) : (
         <div className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>That entry isn't supported yet. Enter an integer, fraction, terminating or recurring decimal, square root, nth root or π.</p>
+          <p>That entry isn't supported yet. Check the expression format. Supported entries include numbers, fractions, recurring decimals, roots, π, brackets and combinations of +, −, ×, ÷ and powers.</p>
         </div>
       )}
     </div>
