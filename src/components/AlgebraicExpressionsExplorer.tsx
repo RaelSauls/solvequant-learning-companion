@@ -31,6 +31,24 @@ function parseRational(text: string): ParsedRational | null {
     return { numerator: (numerator / divisor) * sign, denominator: (denominator / divisor) * sign };
   }
 
+  // Recurring decimal notation: 0.(3), 1.2(3), 0.12(45).
+  // Digits in parentheses are the repeating block.
+  const recurring = text.match(/^([+-]?)(\d*)\.(\d*)\((\d+)\)$/);
+  if (recurring) {
+    const sign = recurring[1] === '-' ? -1n : 1n;
+    const whole = recurring[2] || '0';
+    const nonRepeating = recurring[3];
+    const repeating = recurring[4];
+    const prefix = BigInt(whole + nonRepeating);
+    const combined = BigInt(whole + nonRepeating + repeating);
+    const repeatingFactor = 10n ** BigInt(repeating.length) - 1n;
+    const scale = 10n ** BigInt(nonRepeating.length);
+    const denominator = scale * repeatingFactor;
+    const numerator = (combined - prefix) * sign;
+    const divisor = gcdBigInt(numerator, denominator);
+    return { numerator: numerator / divisor, denominator: denominator / divisor };
+  }
+
   if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text)) return null;
   const negative = text.startsWith('-');
   const unsigned = text.replace(/^[+-]/, '');
@@ -173,9 +191,11 @@ function analyseInput(input: string): NumberAnalysis | null {
       kind = 'Rational';
       fraction = formatFraction(exactRational);
       exact = valueText;
-      explanation = valueText.includes('/')
-        ? 'A fraction of two integers with a non-zero denominator is a rational number.'
-        : 'A terminating decimal can be written as a fraction, so it is rational.';
+      explanation = valueText.includes('(')
+        ? 'A recurring decimal is rational because its repeating pattern can be converted into an exact fraction of two integers.'
+        : valueText.includes('/')
+          ? 'A fraction of two integers with a non-zero denominator is a rational number.'
+          : 'A terminating decimal can be written as a fraction, so it is rational.';
     }
   }
 
@@ -272,7 +292,10 @@ export default function AlgebraicExpressionsExplorer() {
           <button type="button" onClick={() => insertAtCursor('ⁿ√(')} className="rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-2 text-sm font-medium text-sky-200 hover:border-teal-400 hover:text-white cursor-pointer" aria-label="Insert nth root">ⁿ√</button>
           <button type="button" onClick={() => insertAtCursor('π')} className="rounded-lg border border-[#2A4773] bg-[#142847] px-3 py-2 text-sm font-medium text-sky-200 hover:border-teal-400 hover:text-white cursor-pointer" aria-label="Insert pi">π</button>
         </div>
-        <p className="text-sm text-slate-300">For an nth root, enter the index and number inside the brackets, separated by a comma. Example: ⁿ√(3,8) means the cube root of 8.</p>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-slate-300">For an nth root, enter the index and number inside the brackets, separated by a comma. Example: ⁿ√(3,8) means the cube root of 8.</p>
+          <p className="text-sm text-slate-300">For a recurring decimal, put the repeating digits in brackets. Examples: 0.(3) means 0.333… and 1.2(3) means 1.2333…</p>
+        </div>
       </div>
 
       {result ? (
@@ -373,7 +396,7 @@ export default function AlgebraicExpressionsExplorer() {
       ) : (
         <div className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>That entry isn't supported yet. Enter an integer, fraction, terminating decimal, square root, nth root or π.</p>
+          <p>That entry isn't supported yet. Enter an integer, fraction, terminating or recurring decimal, square root, nth root or π.</p>
         </div>
       )}
     </div>
