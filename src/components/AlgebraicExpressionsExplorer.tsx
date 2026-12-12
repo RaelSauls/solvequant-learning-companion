@@ -529,6 +529,7 @@ export default function AlgebraicExpressionsExplorer() {
         <div className="flex flex-col gap-1">
           <p className="text-sm text-slate-300">For an nth root, enter the index and number inside the brackets, separated by a comma. Example: ⁿ√(3,8) means the cube root of 8.</p>
           <p className="text-sm text-slate-300">For a recurring decimal, put the repeating digits in brackets. Examples: 0.(3) means 0.333… and 1.2(3) means 1.2333…</p>
+          <p className="text-sm text-slate-300">For powers, use ^ before the exponent. Examples: 3^2 means 3 squared (3 × 3) and 3^3 means 3 cubed (3 × 3 × 3).</p>
         </div>
       </div>
 
