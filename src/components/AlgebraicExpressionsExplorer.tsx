@@ -194,12 +194,33 @@ function analyseInput(input: string): NumberAnalysis | null {
   return { value, exact, kind, sets, fraction, explanation };
 }
 
+function getSetExplanation(setName: string, kind: NumberAnalysis['kind']): string {
+  switch (setName) {
+    case 'Natural numbers':
+      return 'It is a positive counting number.';
+    case 'Whole numbers':
+      return 'It is an integer greater than or equal to zero.';
+    case 'Integers':
+      return 'It is a number with no fractional part.';
+    case 'Rational numbers':
+      return 'It can be expressed as a fraction of two integers, with a non-zero denominator.';
+    case 'Irrational numbers':
+      return 'It cannot be expressed as a fraction of two integers; its decimal expansion is non-terminating and non-repeating.';
+    case 'Real numbers':
+      return 'It has a position on the real number line.';
+    default:
+      return kind === 'Rational' ? 'It can be expressed as a fraction of two integers.' : 'It cannot be expressed as a fraction of two integers.';
+  }
+}
+
 export default function AlgebraicExpressionsExplorer() {
   const [entry, setEntry] = useState('');
+  const [decimalPlaces, setDecimalPlaces] = useState(2);
   const inputRef = useRef<HTMLInputElement>(null);
   const result = useMemo(() => analyseInput(entry), [entry]);
   const isReal = Boolean(result && Number.isFinite(result.value));
-  const decimalValue = isReal ? result!.value.toFixed(8) : null;
+  const decimalValue = isReal ? result!.value.toFixed(10) : null;
+  const roundedValue = isReal ? result!.value.toFixed(decimalPlaces) : null;
   const inRange = Boolean(isReal && result!.value >= -10 && result!.value <= 10);
   const markerPosition = result && isReal
     ? 24 + (((Math.max(-10, Math.min(10, result.value)) + 10) / 20) * 552)
@@ -277,6 +298,17 @@ export default function AlgebraicExpressionsExplorer() {
                     </div>
                   ))}
                 </div>
+                <div className="mt-4 border-t border-[#233B61] pt-3">
+                  <p className="mb-2 text-xs font-semibold text-slate-300">Why it belongs to these sets</p>
+                  <div className="flex flex-col gap-2">
+                    {result.sets.filter((set) => set.belongs).map((set) => (
+                      <div key={set.name} className="text-xs leading-relaxed">
+                        <span className="font-semibold text-emerald-300">{set.name}:</span>{' '}
+                        <span className="text-slate-300">{getSetExplanation(set.name, result.kind)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>}
             </section>
 
@@ -284,6 +316,25 @@ export default function AlgebraicExpressionsExplorer() {
               <div>
                 <p className="text-[11px] uppercase tracking-wide font-semibold text-slate-400">Decimal approximation</p>
                 <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-white">{result.status ? 'Not defined' : decimalValue ?? 'Not defined in the real numbers'}</p>
+                {!result.status && isReal && (
+                  <div className="mt-3 rounded-lg bg-[#142847] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label htmlFor="decimal-places" className="text-xs font-medium text-slate-300">Round to decimal places</label>
+                      <select
+                        id="decimal-places"
+                        value={decimalPlaces}
+                        onChange={(event) => setDecimalPlaces(Number(event.target.value))}
+                        className="rounded-md border border-[#2A4773] bg-[#0B172A] px-2 py-1.5 text-sm text-white outline-none focus:border-teal-400"
+                      >
+                        {Array.from({ length: 11 }, (_, index) => (
+                          <option key={index} value={index}>{index}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <p className="mt-2 text-xs text-slate-400">Rounded result</p>
+                    <p className="mt-1 text-xl font-bold font-mono tabular-nums text-teal-300">{roundedValue}</p>
+                  </div>
+                )}
               </div>
               <div className="border-t border-[#233B61] pt-3">
                 <p className="text-xs font-semibold text-slate-300">Fraction form</p>
