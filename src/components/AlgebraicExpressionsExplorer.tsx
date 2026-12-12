@@ -78,6 +78,14 @@ function formatFraction(value: ParsedRational): string {
   return value.denominator === 1n ? `${value.numerator}/1` : `${value.numerator}/${value.denominator}`;
 }
 
+function getDecimalType(kind: NumberAnalysis['kind'], rational: ParsedRational | null): string {
+  if (kind === 'Irrational' || !rational) return 'Non-terminating, non-recurring decimal';
+  let denominator = rational.denominator;
+  while (denominator % 2n === 0n) denominator /= 2n;
+  while (denominator % 5n === 0n) denominator /= 5n;
+  return denominator === 1n ? 'Terminating decimal' : 'Recurring decimal';
+}
+
 function analyseInput(input: string): NumberAnalysis | null {
   const valueText = input.trim().replace(/\s+/g, '').toLowerCase();
   if (!valueText) return null;
@@ -241,6 +249,7 @@ export default function AlgebraicExpressionsExplorer() {
   const isReal = Boolean(result && Number.isFinite(result.value));
   const decimalValue = isReal ? result!.value.toFixed(10) : null;
   const roundedValue = isReal ? result!.value.toFixed(decimalPlaces) : null;
+  const decimalType = isReal ? getDecimalType(result!.kind, result!.kind === 'Rational' ? parseRational(result!.fraction ?? '') : null) : null;
   const inRange = Boolean(isReal && result!.value >= -10 && result!.value <= 10);
   const markerPosition = result && isReal
     ? 24 + (((Math.max(-10, Math.min(10, result.value)) + 10) / 20) * 552)
@@ -339,6 +348,9 @@ export default function AlgebraicExpressionsExplorer() {
               <div>
                 <p className="text-[11px] uppercase tracking-wide font-semibold text-slate-400">Decimal approximation</p>
                 <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-white">{result.status ? 'Not defined' : decimalValue ?? 'Not defined in the real numbers'}</p>
+                {!result.status && isReal && decimalType && (
+                  <p className="mt-1 text-xs font-medium text-teal-300">{decimalType}</p>
+                )}
                 {!result.status && isReal && (
                   <div className="mt-3 rounded-lg bg-[#142847] p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
