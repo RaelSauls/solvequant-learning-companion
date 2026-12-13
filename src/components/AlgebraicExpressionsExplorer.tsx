@@ -503,7 +503,7 @@ export default function AlgebraicExpressionsExplorer() {
         </div>
         <div className="w-full overflow-x-auto">
           <svg viewBox="0 0 700 550" role="img" aria-label="Real numbers contain rational and irrational numbers. Rational numbers contain integers, integers contain whole numbers, and whole numbers contain natural numbers." className="block w-full min-w-[320px] h-auto">
-            <ellipse cx="350" cy="275" rx="330" ry="225" fill="#142847" stroke="#FFFFFF" strokeWidth="1.5"
+            <circle cx="350" cy="275" r="260" fill="#142847" stroke="#FFFFFF" strokeWidth="1.5"
               className="cursor-pointer" onClick={() => setSelectedSet('Real numbers')} />
             <text x="350" y="66" fill="#E2E8F0" fontSize="17" fontWeight="700" textAnchor="middle" pointerEvents="none">REAL NUMBERS</text>
 
