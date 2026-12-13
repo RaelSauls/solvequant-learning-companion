@@ -507,7 +507,7 @@ export default function AlgebraicExpressionsExplorer() {
               className="cursor-pointer" onClick={() => setSelectedSet('Real numbers')} />
             <text x="350" y="66" fill="#E2E8F0" fontSize="17" fontWeight="700" textAnchor="middle" pointerEvents="none">REAL NUMBERS</text>
 
-            <circle cx="258" cy="235" r="166" fill={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? '#F59E0B' : '#142847'}
+            <circle cx="258" cy="235" r="166" fill={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? '#0F766E' : '#142847'}
               fillOpacity={1}
               stroke="#FFFFFF"
               strokeWidth={1.5}
@@ -518,7 +518,7 @@ export default function AlgebraicExpressionsExplorer() {
             <text x="258" y="106" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">25, −73, ½, −¾</text>
             <text x="258" y="121" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">0.75, 0.(3)</text>
 
-            <circle cx="258" cy="246" r="119" fill={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? '#F59E0B' : '#142847'}
+            <circle cx="258" cy="246" r="119" fill={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? '#0F766E' : '#142847'}
               fillOpacity={1}
               stroke="#FFFFFF"
               strokeWidth={1.5}
@@ -528,7 +528,7 @@ export default function AlgebraicExpressionsExplorer() {
             <text x="258" y="151" fill="#FFFFFF" fontSize="14" fontWeight="700" textAnchor="middle" pointerEvents="none">INTEGERS</text>
             <text x="258" y="168" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">−3, −2, −1, 0, 1, 2, 3</text>
 
-            <circle cx="258" cy="267" r="76" fill={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? '#F59E0B' : '#142847'}
+            <circle cx="258" cy="267" r="76" fill={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? '#0F766E' : '#142847'}
               fillOpacity={1}
               stroke="#FFFFFF"
               strokeWidth={1.5}
@@ -538,7 +538,7 @@ export default function AlgebraicExpressionsExplorer() {
             <text x="258" y="216" fill="#FFFFFF" fontSize="12" fontWeight="700" textAnchor="middle" pointerEvents="none">WHOLE</text>
             <text x="258" y="232" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">0, 1, 2, 3</text>
 
-            <circle cx="258" cy="300" r="39" fill={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? '#F59E0B' : '#142847'}
+            <circle cx="258" cy="300" r="39" fill={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? '#0F766E' : '#142847'}
               fillOpacity={1}
               stroke="#FFFFFF"
               strokeWidth={1.5}
@@ -548,7 +548,7 @@ export default function AlgebraicExpressionsExplorer() {
             <text x="258" y="296" fill="#FFFFFF" fontSize="9" fontWeight="700" textAnchor="middle" pointerEvents="none">NATURAL</text>
             <text x="258" y="310" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">1, 2, 3</text>
 
-            <circle cx="510" cy="236" r="77" fill={result?.sets.find(s => s.name === 'Irrational numbers')?.belongs && isReal ? '#F59E0B' : '#0F766E'}
+            <circle cx="510" cy="236" r="77" fill="#142847"
               fillOpacity={1}
               stroke="#FFFFFF"
               strokeWidth={1.5}
