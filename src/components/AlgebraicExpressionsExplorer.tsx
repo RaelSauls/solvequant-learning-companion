@@ -450,13 +450,13 @@ function expressionResult(input: string): NumberAnalysis | null {
 function getSetExplanation(setName: string, kind: NumberAnalysis['kind']): string {
   switch (setName) {
     case 'Natural numbers':
-      return 'It is a positive counting number.';
+      return 'It is a counting number starting at 1: 1, 2, 3, 4, …';
     case 'Whole numbers':
-      return 'It is an integer greater than or equal to zero.';
+      return 'It includes all natural numbers and zero: 0, 1, 2, 3, 4, …';
     case 'Integers':
-      return 'It is a number with no fractional part.';
+      return 'It includes all whole numbers and their negative counterparts: …, −3, −2, −1, 0, 1, 2, 3, …';
     case 'Rational numbers':
-      return 'It can be expressed as a fraction of two integers, with a non-zero denominator.';
+      return 'It includes all integers, as well as fractions and terminating or recurring decimals. Every rational number can be written as a/b, where a and b are integers and b is not zero.';
     case 'Irrational numbers':
       return 'It cannot be expressed as a fraction of two integers; its decimal expansion is non-terminating and non-repeating.';
     case 'Real numbers':
@@ -503,44 +503,45 @@ export default function AlgebraicExpressionsExplorer() {
         </div>
         <div className="w-full overflow-x-auto">
           <svg viewBox="0 0 700 550" role="img" aria-label="Real numbers contain rational and irrational numbers. Rational numbers contain integers, integers contain whole numbers, and whole numbers contain natural numbers." className="block w-full min-w-[320px] h-auto">
-            <circle cx="350" cy="275" r="275" fill="#142847" stroke="#64748B" strokeWidth="3"
+            <circle cx="350" cy="275" r="275" fill="#142847" stroke={isReal ? "#2DD4BF" : "#64748B"} strokeWidth={isReal ? 6 : 3}
               className="cursor-pointer" onClick={() => setSelectedSet('Real numbers')} />
             <text x="350" y="28" fill="#E2E8F0" fontSize="17" fontWeight="700" textAnchor="middle" pointerEvents="none">REAL NUMBERS</text>
 
             <circle cx="258" cy="235" r="166" fill="#164E63" fillOpacity="0.45"
               stroke={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? '#2DD4BF' : '#38BDF8'}
-              strokeWidth={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? 5 : 2.5}
+              strokeWidth={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? 6 : 2.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore rational numbers"
               onClick={() => setSelectedSet('Rational numbers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Rational numbers'); }} />
             <text x="258" y="91" fill="#BAE6FD" fontSize="15" fontWeight="700" textAnchor="middle" pointerEvents="none">RATIONAL</text>
-            <text x="258" y="110" fill="#BAE6FD" fontSize="11" textAnchor="middle" pointerEvents="none">½ · ⅓ · 0.75</text>
+            <text x="258" y="106" fill="#BAE6FD" fontSize="10" textAnchor="middle" pointerEvents="none">25 · −73 · ½ · −¾</text>
+            <text x="258" y="121" fill="#BAE6FD" fontSize="10" textAnchor="middle" pointerEvents="none">0.75 · 0.(3)</text>
 
             <circle cx="258" cy="246" r="119" fill="#1D4ED8" fillOpacity="0.38"
               stroke={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? '#2DD4BF' : '#60A5FA'}
-              strokeWidth={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? 5 : 2.5}
+              strokeWidth={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? 6 : 2.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore integers"
               onClick={() => setSelectedSet('Integers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Integers'); }} />
             <text x="258" y="151" fill="#DBEAFE" fontSize="14" fontWeight="700" textAnchor="middle" pointerEvents="none">INTEGERS</text>
-            <text x="258" y="168" fill="#DBEAFE" fontSize="11" textAnchor="middle" pointerEvents="none">−3 · −1</text>
+            <text x="258" y="168" fill="#DBEAFE" fontSize="10" textAnchor="middle" pointerEvents="none">−3 · −2 · −1 · 0 · 1 · 2 · 3</text>
 
             <circle cx="258" cy="267" r="76" fill="#0F766E" fillOpacity="0.5"
               stroke={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? '#2DD4BF' : '#2DD4BF'}
-              strokeWidth={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? 5 : 2.5}
+              strokeWidth={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? 6 : 2.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore whole numbers"
               onClick={() => setSelectedSet('Whole numbers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Whole numbers'); }} />
             <text x="258" y="216" fill="#CCFBF1" fontSize="12" fontWeight="700" textAnchor="middle" pointerEvents="none">WHOLE</text>
-            <text x="258" y="232" fill="#CCFBF1" fontSize="10" textAnchor="middle" pointerEvents="none">0</text>
+            <text x="258" y="232" fill="#CCFBF1" fontSize="10" textAnchor="middle" pointerEvents="none">0 · 1 · 2 · 3</text>
 
             <circle cx="258" cy="300" r="39" fill="#166534" fillOpacity="0.75"
               stroke={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? '#A3E635' : '#86EFAC'}
-              strokeWidth={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? 5 : 2.5}
+              strokeWidth={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? 6 : 2.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore natural numbers"
               onClick={() => setSelectedSet('Natural numbers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Natural numbers'); }} />
-            <text x="258" y="296" fill="#DCFCE7" fontSize="10" fontWeight="700" textAnchor="middle" pointerEvents="none">NATURAL</text>
+            <text x="258" y="296" fill="#DCFCE7" fontSize="9" fontWeight="700" textAnchor="middle" pointerEvents="none">NATURAL</text>
             <text x="258" y="310" fill="#DCFCE7" fontSize="10" textAnchor="middle" pointerEvents="none">1, 2, 3</text>
 
             <circle cx="510" cy="236" r="77" fill="#713F12" fillOpacity="0.55"
@@ -564,9 +565,13 @@ export default function AlgebraicExpressionsExplorer() {
                 <circle cx={marker.x} cy={marker.y} r="5" fill="#0F766E" />
               </g>;
             })()}
-            {result?.status && <text x="350" y="425" fill="#FCD34D" fontSize="12" textAnchor="middle" pointerEvents="none">This result cannot be placed in the real number system.</text>}
-          </svg>
+                      </svg>
         </div>
+        {result?.status && (
+          <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
+            {result.status === 'Undefined' ? `${result.exact} is undefined. Division by zero has no defined result, so this expression is not a number and does not belong to any of the real-number sets.` : result.status === 'Indeterminate' ? `${result.exact} is indeterminate. It has no unique value and does not belong to any of the real-number sets.` : `${result.exact} is not a real number, so it cannot be placed in any of the real-number sets.`}
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           {['Natural numbers', 'Whole numbers', 'Integers', 'Rational numbers', 'Irrational numbers', 'Real numbers'].map((name) => (
             <button key={name} type="button" onClick={() => setSelectedSet(name)}
@@ -579,19 +584,22 @@ export default function AlgebraicExpressionsExplorer() {
           <p className="text-sm font-semibold text-white">{selectedSet}</p>
           <p className="mt-1 text-xs leading-relaxed text-slate-300">
             {selectedSet === 'Natural numbers' && 'Positive counting numbers: 1, 2, 3, 4, …'}
-            {selectedSet === 'Whole numbers' && 'Natural numbers together with zero: 0, 1, 2, 3, …'}
-            {selectedSet === 'Integers' && 'Whole numbers and their negative counterparts: …, −2, −1, 0, 1, 2, …'}
-            {selectedSet === 'Rational numbers' && 'Numbers that can be written as a fraction of two integers, with a non-zero denominator. Examples: ½, ⅓, −4, 0.75.'}
+            {selectedSet === 'Whole numbers' && 'Natural numbers together with zero: 0, 1, 2, 3, 4, …'}
+            {selectedSet === 'Integers' && 'Whole numbers and their negative counterparts: …, −3, −2, −1, 0, 1, 2, 3, …'}
+            {selectedSet === 'Rational numbers' && 'All integers (including natural and whole numbers), fractions, and terminating or recurring decimals. Each can be written as a/b, where a and b are integers and b is not zero. Examples: 25, −73, ½, −¾, 0.75, 0.(3).'}
             {selectedSet === 'Irrational numbers' && 'Numbers that cannot be written as a fraction of two integers. Their decimal expansions do not terminate or repeat. Examples: √2, π, √3.'}
             {selectedSet === 'Real numbers' && 'All rational and irrational numbers. Every real number has a position on the number line.'}
           </p>
           {result && isReal && !result.status && (
-            <p className="mt-2 text-xs font-medium text-teal-200">
-              Your entry {result.exact} {result.sets.find(s => s.name === selectedSet)?.belongs ? 'belongs to' : 'does not belong to'} this set.
-            </p>
+            <>
+              <p className="mt-2 text-xs font-medium text-teal-200">
+                Your entry {result.exact} {result.sets.find(s => s.name === selectedSet)?.belongs ? 'belongs to' : 'does not belong to'} this set.
+              </p>
+              <p className="mt-1 text-xs text-teal-100">Belongs to: {result.sets.filter(s => s.belongs).map(s => s.name.replace(' numbers', '')).join(' → ')}.</p>
+            </>
           )}
         </div>
-        <p className="text-[11px] text-slate-400">Examples shown in the regions are illustrative. The highlighted marker shows where your entered result belongs.</p>
+        <p className="text-[11px] text-slate-400">The marker shows the number's position within the smallest applicable region. All enclosing sets that contain it are highlighted.</p>
       </section>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
