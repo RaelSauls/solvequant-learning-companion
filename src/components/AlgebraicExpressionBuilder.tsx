@@ -75,8 +75,8 @@ export default function AlgebraicExpressionBuilder() {
                     <label className="flex min-w-0 flex-col gap-1 text-[10px] text-slate-400">Coefficient
                       <input aria-label={`Term ${index + 1} coefficient`} value={term.coefficient} onChange={(e) => setTerm(term.id, { coefficient: e.target.value })} inputMode="decimal" placeholder="e.g. 3" className="w-full min-w-0 rounded-md border border-[#29466F] bg-[#0B172A] px-2 py-2 text-xs text-white" />
                     </label>
-                    <label className="flex min-w-0 flex-col gap-1 text-[10px] text-slate-400">Variable
-                      <input aria-label={`Term ${index + 1} variable`} value={term.variable} onChange={(e) => setTerm(term.id, { variable: e.target.value.replace(/[^a-zA-Z]/g, '').slice(0, 1) })} placeholder="x" className="w-full min-w-0 rounded-md border border-[#29466F] bg-[#0B172A] px-2 py-2 text-xs text-white" />
+                    <label className="flex min-w-0 flex-col gap-1 text-[10px] text-slate-400">Variable(s)
+                      <input aria-label={`Term ${index + 1} variable`} value={term.variable} onChange={(e) => setTerm(term.id, { variable: e.target.value.replace(/[^a-zA-Z]/g, '') })} placeholder="x or xy" className="w-full min-w-0 rounded-md border border-[#29466F] bg-[#0B172A] px-2 py-2 text-xs text-white" />
                     </label>
                     <label className="flex min-w-0 flex-col gap-1 text-[10px] text-slate-400">Exponent
                       <input aria-label={`Term ${index + 1} exponent`} value={term.exponent} onChange={(e) => setTerm(term.id, { exponent: e.target.value.replace(/[^0-9]/g, '').slice(0, 1) })} inputMode="numeric" placeholder="1" className="w-full min-w-0 rounded-md border border-[#29466F] bg-[#0B172A] px-2 py-2 text-xs text-white" />
