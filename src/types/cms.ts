@@ -290,4 +290,10 @@ export const VISUALISATION_REGISTRY: VisualisationOption[] = [
     description:
       'Explore number classification, fractions, decimal approximations, and positions on the number line.',
   },
+  {
+    key: 'algebraic-expression-builder',
+    name: 'Algebraic Expression Builder',
+    description:
+      'Construct monomials, binomials and trinomials, then explore their terms, coefficients, variables, bases and exponents.',
+  },
 ];
