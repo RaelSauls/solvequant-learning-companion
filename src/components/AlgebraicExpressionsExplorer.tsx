@@ -503,66 +503,66 @@ export default function AlgebraicExpressionsExplorer() {
         </div>
         <div className="w-full overflow-x-auto">
           <svg viewBox="0 0 700 550" role="img" aria-label="Real numbers contain rational and irrational numbers. Rational numbers contain integers, integers contain whole numbers, and whole numbers contain natural numbers." className="block w-full min-w-[320px] h-auto">
-            <circle cx="350" cy="275" r="275" fill="#142847" fillOpacity={isReal ? 0.98 : 1} stroke={isReal ? "#FDE047" : "#64748B"} strokeWidth={isReal ? 7 : 3}
+            <ellipse cx="350" cy="275" rx="330" ry="225" fill="#142847" stroke="#FFFFFF" strokeWidth="1.5"
               className="cursor-pointer" onClick={() => setSelectedSet('Real numbers')} />
-            <text x="350" y="28" fill="#E2E8F0" fontSize="17" fontWeight="700" textAnchor="middle" pointerEvents="none">REAL NUMBERS</text>
+            <text x="350" y="66" fill="#E2E8F0" fontSize="17" fontWeight="700" textAnchor="middle" pointerEvents="none">REAL NUMBERS</text>
 
-            <circle cx="258" cy="235" r="166" fill={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? '#DC2626' : '#164E63'}
-              fillOpacity={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? 0.96 : 0.45}
-              stroke={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? '#FCA5A5' : '#38BDF8'}
-              strokeWidth={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? 7 : 2.5}
+            <circle cx="258" cy="235" r="166" fill={result?.sets.find(s => s.name === 'Rational numbers')?.belongs && isReal ? '#F59E0B' : '#142847'}
+              fillOpacity={1}
+              stroke="#FFFFFF"
+              strokeWidth={1.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore rational numbers"
               onClick={() => setSelectedSet('Rational numbers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Rational numbers'); }} />
-            <text x="258" y="91" fill="#BAE6FD" fontSize="15" fontWeight="700" textAnchor="middle" pointerEvents="none">RATIONAL</text>
-            <text x="258" y="106" fill="#BAE6FD" fontSize="10" textAnchor="middle" pointerEvents="none">25, −73, ½, −¾</text>
-            <text x="258" y="121" fill="#BAE6FD" fontSize="10" textAnchor="middle" pointerEvents="none">0.75, 0.(3)</text>
+            <text x="258" y="91" fill="#FFFFFF" fontSize="15" fontWeight="700" textAnchor="middle" pointerEvents="none">RATIONAL</text>
+            <text x="258" y="106" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">25, −73, ½, −¾</text>
+            <text x="258" y="121" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">0.75, 0.(3)</text>
 
-            <circle cx="258" cy="246" r="119" fill={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? '#DC2626' : '#1D4ED8'}
-              fillOpacity={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? 0.96 : 0.38}
-              stroke={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? '#FCA5A5' : '#60A5FA'}
-              strokeWidth={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? 7 : 2.5}
+            <circle cx="258" cy="246" r="119" fill={result?.sets.find(s => s.name === 'Integers')?.belongs && isReal ? '#F59E0B' : '#142847'}
+              fillOpacity={1}
+              stroke="#FFFFFF"
+              strokeWidth={1.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore integers"
               onClick={() => setSelectedSet('Integers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Integers'); }} />
-            <text x="258" y="151" fill="#DBEAFE" fontSize="14" fontWeight="700" textAnchor="middle" pointerEvents="none">INTEGERS</text>
-            <text x="258" y="168" fill="#DBEAFE" fontSize="10" textAnchor="middle" pointerEvents="none">−3, −2, −1, 0, 1, 2, 3</text>
+            <text x="258" y="151" fill="#FFFFFF" fontSize="14" fontWeight="700" textAnchor="middle" pointerEvents="none">INTEGERS</text>
+            <text x="258" y="168" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">−3, −2, −1, 0, 1, 2, 3</text>
 
-            <circle cx="258" cy="267" r="76" fill={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? '#DC2626' : '#0F766E'}
-              fillOpacity={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? 0.96 : 0.5}
-              stroke={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? '#FCA5A5' : '#2DD4BF'}
-              strokeWidth={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? 7 : 2.5}
+            <circle cx="258" cy="267" r="76" fill={result?.sets.find(s => s.name === 'Whole numbers')?.belongs && isReal ? '#F59E0B' : '#142847'}
+              fillOpacity={1}
+              stroke="#FFFFFF"
+              strokeWidth={1.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore whole numbers"
               onClick={() => setSelectedSet('Whole numbers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Whole numbers'); }} />
-            <text x="258" y="216" fill="#CCFBF1" fontSize="12" fontWeight="700" textAnchor="middle" pointerEvents="none">WHOLE</text>
-            <text x="258" y="232" fill="#CCFBF1" fontSize="10" textAnchor="middle" pointerEvents="none">0, 1, 2, 3</text>
+            <text x="258" y="216" fill="#FFFFFF" fontSize="12" fontWeight="700" textAnchor="middle" pointerEvents="none">WHOLE</text>
+            <text x="258" y="232" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">0, 1, 2, 3</text>
 
-            <circle cx="258" cy="300" r="39" fill={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? '#DC2626' : '#166534'}
-              fillOpacity={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? 0.98 : 0.75}
-              stroke={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? '#FCA5A5' : '#86EFAC'}
-              strokeWidth={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? 7 : 2.5}
+            <circle cx="258" cy="300" r="39" fill={result?.sets.find(s => s.name === 'Natural numbers')?.belongs && isReal ? '#F59E0B' : '#142847'}
+              fillOpacity={1}
+              stroke="#FFFFFF"
+              strokeWidth={1.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore natural numbers"
               onClick={() => setSelectedSet('Natural numbers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Natural numbers'); }} />
-            <text x="258" y="296" fill="#DCFCE7" fontSize="9" fontWeight="700" textAnchor="middle" pointerEvents="none">NATURAL</text>
-            <text x="258" y="310" fill="#DCFCE7" fontSize="10" textAnchor="middle" pointerEvents="none">1, 2, 3</text>
+            <text x="258" y="296" fill="#FFFFFF" fontSize="9" fontWeight="700" textAnchor="middle" pointerEvents="none">NATURAL</text>
+            <text x="258" y="310" fill="#FFFFFF" fontSize="10" textAnchor="middle" pointerEvents="none">1, 2, 3</text>
 
-            <circle cx="510" cy="236" r="77" fill={result?.sets.find(s => s.name === 'Irrational numbers')?.belongs && isReal ? '#DC2626' : '#713F12'}
-              fillOpacity={result?.sets.find(s => s.name === 'Irrational numbers')?.belongs && isReal ? 0.96 : 0.55}
-              stroke={result?.sets.find(s => s.name === 'Irrational numbers')?.belongs && isReal ? '#FCA5A5' : '#F59E0B'}
-              strokeWidth={result?.sets.find(s => s.name === 'Irrational numbers')?.belongs && isReal ? 7 : 2.5}
+            <circle cx="510" cy="236" r="77" fill={result?.sets.find(s => s.name === 'Irrational numbers')?.belongs && isReal ? '#F59E0B' : '#0F766E'}
+              fillOpacity={1}
+              stroke="#FFFFFF"
+              strokeWidth={1.5}
               className="cursor-pointer" role="button" tabIndex={0} aria-label="Explore irrational numbers"
               onClick={() => setSelectedSet('Irrational numbers')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSet('Irrational numbers'); }} />
-            <text x="510" y="220" fill="#FDE68A" fontSize="13" fontWeight="700" textAnchor="middle" pointerEvents="none">IRRATIONAL</text>
-            <text x="510" y="239" fill="#FDE68A" fontSize="12" textAnchor="middle" pointerEvents="none">√2, π, √3</text>
+            <text x="510" y="220" fill="#FFFFFF" fontSize="13" fontWeight="700" textAnchor="middle" pointerEvents="none">IRRATIONAL</text>
+            <text x="510" y="239" fill="#FFFFFF" fontSize="12" textAnchor="middle" pointerEvents="none">√2, π, √3</text>
 
                       </svg>
         </div>
         {isReal && !result?.status && (
           <div className="rounded-lg border border-yellow-400/50 bg-yellow-300/10 px-3 py-2 text-xs leading-relaxed text-yellow-100">
-            <span className="font-semibold">{result.exact} belongs to:</span> {result.sets.filter(s => s.belongs).map(s => s.name).join(', ')}. The red regions show every set that contains this number.
+            <span className="font-semibold">{result.exact} belongs to:</span> {result.sets.filter(s => s.belongs).map(s => s.name).join(', ')}. The yellow/orange regions show every set that contains this number.
           </div>
         )}
         {result?.status && (
@@ -597,7 +597,7 @@ export default function AlgebraicExpressionsExplorer() {
             </>
           )}
         </div>
-        <p className="text-[11px] text-slate-400">Red highlights show the number's membership. Sets that do not contain the number remain in their original colours.</p>
+        <p className="text-[11px] text-slate-400">Yellow/orange highlights show the sets that contain the number. All other areas remain blue.</p>
       </section>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
