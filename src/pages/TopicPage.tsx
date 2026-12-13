@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import FunctionsExplorer from '../components/FunctionsExplorer';
 import AlgebraicExpressionsExplorer from '../components/AlgebraicExpressionsExplorer';
+import AlgebraicExpressionBuilder from '../components/AlgebraicExpressionBuilder';
 import { MathRenderer } from '../components/MathRenderer';
 import NumberLab from '../components/NumberLab';
 import TransformationsActivity from '../components/TransformationsActivity';
@@ -288,6 +289,10 @@ export default function TopicPage({
 
                 {sec.visualisationKey === 'algebraic-expressions' && (
                   <AlgebraicExpressionsExplorer />
+                )}
+
+                {sec.visualisationKey === 'algebraic-expression-builder' && (
+                  <AlgebraicExpressionBuilder />
                 )}
 
                 {sec.visualisationCaption.trim() && (
